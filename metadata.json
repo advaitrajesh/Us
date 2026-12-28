@@ -1,0 +1,6 @@
+{
+  "name": "Our Twinkling Tree",
+  "description": "A sparkling, twinkling keepsake tree that grows one luminous leaf for every day together since June 15, 2024.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

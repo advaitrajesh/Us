@@ -1,0 +1,363 @@
+{
+  "entities": {
+    "Tree": {
+      "title": "Tree",
+      "description": "Shared keepsake tree configuration, names, New Year reveal message, love letter, and optional song link.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the tree owner (immutable).",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "names": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "partnerFullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "partnerBirthday": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^\\d{2}-\\d{2}$"
+        },
+        "firstKissDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "startDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "revealEyebrow": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "revealTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "letterGreeting": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "letterBody": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "letterSignOff": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "songTitle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "songArtist": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "songUrl": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["midnight-rose", "starlight-gold", "aurora-pearl"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "names",
+        "partnerFullName",
+        "partnerBirthday",
+        "firstKissDate",
+        "startDate",
+        "revealEyebrow",
+        "revealTitle",
+        "letterGreeting",
+        "letterBody",
+        "letterSignOff",
+        "songTitle",
+        "songArtist",
+        "songUrl",
+        "theme",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TreeMember": {
+      "title": "TreeMember",
+      "description": "Authorized couple member allowed to read and edit a shared tree and its memories.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "treeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner", "partner"]
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "treeId", "role", "displayName", "createdAt"]
+    },
+    "TreeInvite": {
+      "title": "TreeInvite",
+      "description": "Private partner email invitation controlled solely by the tree owner.",
+      "type": "object",
+      "properties": {
+        "treeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "invitedEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["treeId", "invitedEmail", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Memory": {
+      "title": "Memory",
+      "description": "A personal keepsake note pinned to a specific daily leaf on the shared tree.",
+      "type": "object",
+      "properties": {
+        "treeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dayNumber": {
+          "type": "integer"
+        },
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2500
+        },
+        "glow": {
+          "type": "string",
+          "enum": ["gold", "rose", "pearl", "lavender"]
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "treeId",
+        "dayNumber",
+        "dateKey",
+        "title",
+        "note",
+        "glow",
+        "pinned",
+        "authorUid",
+        "updatedByUid",
+        "authorName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Sparkle": {
+      "title": "Sparkle",
+      "description": "A live whisper note sent across both screens with a server timestamp.",
+      "type": "object",
+      "properties": {
+        "treeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "glow": {
+          "type": "string",
+          "enum": ["gold", "rose", "pearl", "lavender"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["treeId", "senderUid", "senderName", "message", "glow", "createdAt"]
+    },
+    "WishLantern": {
+      "title": "WishLantern",
+      "description": "A New Year wish lantern released into the sky and kept forever.",
+      "type": "object",
+      "properties": {
+        "treeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "wish": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 280
+        },
+        "glow": {
+          "type": "string",
+          "enum": ["gold", "rose", "pearl"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["treeId", "authorUid", "authorName", "wish", "glow", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/trees/{treeId}": {
+      "schema": { "$ref": "#/entities/Tree" },
+      "description": "Shared keepsake tree settings, couple names, reveal message, love letter, and optional song."
+    },
+    "/trees/{treeId}/members/{memberUid}": {
+      "schema": { "$ref": "#/entities/TreeMember" },
+      "description": "Authorized couple members (owner and invited partner)."
+    },
+    "/trees/{treeId}/invites/{inviteId}": {
+      "schema": { "$ref": "#/entities/TreeInvite" },
+      "description": "Owner-managed private partner invitation email (doc id: partner)."
+    },
+    "/trees/{treeId}/memories/{dayId}": {
+      "schema": { "$ref": "#/entities/Memory" },
+      "description": "Shared daily leaf memories synced in real time between both partners."
+    },
+    "/trees/{treeId}/sparkles/{sparkleId}": {
+      "schema": { "$ref": "#/entities/Sparkle" },
+      "description": "Timestamped live sparkles and whisper notes sent between both partners."
+    },
+    "/trees/{treeId}/lanterns/{lanternId}": {
+      "schema": { "$ref": "#/entities/WishLantern" },
+      "description": "Interactive wish lanterns released together into the night sky."
+    }
+  }
+}

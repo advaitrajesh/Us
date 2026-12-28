@@ -1,0 +1,414 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Global Reusable Primitives ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTreeId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function hasValidTimestamp(val) {
+      return val is timestamp;
+    }
+
+    function isTreeOwner(treeId) {
+      return isVerified()
+        && exists(/databases/$(database)/documents/trees/$(treeId))
+        && get(/databases/$(database)/documents/trees/$(treeId)).data.ownerId == request.auth.uid;
+    }
+
+    function isTreeMember(treeId) {
+      return isVerified() && (
+        isTreeOwner(treeId)
+        || exists(/databases/$(database)/documents/trees/$(treeId)/members/$(request.auth.uid))
+      );
+    }
+
+    function isInvitedPartner(treeId) {
+      return isVerified()
+        && request.auth.token.email is string
+        && exists(/databases/$(database)/documents/trees/$(treeId)/invites/partner)
+        && get(/databases/$(database)/documents/trees/$(treeId)/invites/partner).data.invitedEmail == request.auth.token.email.lower();
+    }
+
+    // ---- Validation Blueprints (mirror firebase-blueprint.json verbatim) ----
+    function isValidTree(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'names', 'partnerFullName', 'partnerBirthday',
+          'firstKissDate', 'startDate', 'revealEyebrow', 'revealTitle',
+          'letterGreeting', 'letterBody', 'letterSignOff',
+          'songTitle', 'songArtist', 'songUrl', 'theme', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'names', 'partnerFullName', 'partnerBirthday',
+          'firstKissDate', 'startDate', 'revealEyebrow', 'revealTitle',
+          'letterGreeting', 'letterBody', 'letterSignOff',
+          'songTitle', 'songArtist', 'songUrl', 'theme', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+        && data.names is string && data.names.size() >= 1 && data.names.size() <= 80
+        && data.partnerFullName is string && data.partnerFullName.size() >= 1 && data.partnerFullName.size() <= 100
+        && data.partnerBirthday is string && data.partnerBirthday.size() == 5 && data.partnerBirthday.matches('^\\d{2}-\\d{2}$')
+        && data.firstKissDate is string && data.firstKissDate.size() == 10 && data.firstKissDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.startDate is string && data.startDate.size() == 10 && data.startDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.revealEyebrow is string && data.revealEyebrow.size() <= 80
+        && data.revealTitle is string && data.revealTitle.size() >= 1 && data.revealTitle.size() <= 80
+        && data.letterGreeting is string && data.letterGreeting.size() >= 1 && data.letterGreeting.size() <= 120
+        && data.letterBody is string && data.letterBody.size() >= 1 && data.letterBody.size() <= 4000
+        && data.letterSignOff is string && data.letterSignOff.size() >= 1 && data.letterSignOff.size() <= 120
+        && data.songTitle is string && data.songTitle.size() <= 120
+        && data.songArtist is string && data.songArtist.size() <= 120
+        && data.songUrl is string && data.songUrl.size() <= 400
+        && (data.songUrl == '' || data.songUrl.matches('^https?://.*'))
+        && data.theme in ['midnight-rose', 'starlight-gold', 'aurora-pearl']
+        && hasValidTimestamp(data.createdAt)
+        && hasValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMember(data, treeId, memberUid) {
+      return data.keys().hasAll(['uid', 'treeId', 'role', 'displayName', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'treeId', 'role', 'displayName', 'createdAt'])
+        && isValidId(data.uid) && data.uid == memberUid
+        && isValidTreeId(data.treeId) && data.treeId == treeId
+        && data.role in ['owner', 'partner']
+        && data.displayName is string && data.displayName.size() <= 80
+        && hasValidTimestamp(data.createdAt);
+    }
+
+    function isValidInvite(data, treeId) {
+      return data.keys().hasAll(['treeId', 'invitedEmail', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['treeId', 'invitedEmail', 'createdBy', 'createdAt', 'updatedAt'])
+        && isValidTreeId(data.treeId) && data.treeId == treeId
+        && data.invitedEmail is string
+        && data.invitedEmail.size() >= 3
+        && data.invitedEmail.size() <= 160
+        && data.invitedEmail == data.invitedEmail.lower()
+        && data.invitedEmail.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && isValidId(data.createdBy)
+        && hasValidTimestamp(data.createdAt)
+        && hasValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMemory(data, treeId) {
+      return data.keys().hasAll([
+          'treeId', 'dayNumber', 'dateKey', 'title', 'note',
+          'glow', 'pinned', 'authorUid', 'updatedByUid', 'authorName',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'treeId', 'dayNumber', 'dateKey', 'title', 'note',
+          'glow', 'pinned', 'authorUid', 'updatedByUid', 'authorName',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidTreeId(data.treeId) && data.treeId == treeId
+        && data.dayNumber is int && data.dayNumber >= 1 && data.dayNumber <= 36500
+        && data.dateKey is string && data.dateKey.size() == 10 && data.dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.title is string && data.title.size() <= 140
+        && data.note is string && data.note.size() >= 1 && data.note.size() <= 2500
+        && data.glow in ['gold', 'rose', 'pearl', 'lavender']
+        && data.pinned is bool
+        && isValidId(data.authorUid)
+        && isValidId(data.updatedByUid)
+        && data.authorName is string && data.authorName.size() <= 80
+        && hasValidTimestamp(data.createdAt)
+        && hasValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSparkle(data, treeId) {
+      return data.keys().hasAll(['treeId', 'senderUid', 'senderName', 'message', 'glow', 'createdAt'])
+        && data.keys().hasOnly(['treeId', 'senderUid', 'senderName', 'message', 'glow', 'createdAt'])
+        && isValidTreeId(data.treeId) && data.treeId == treeId
+        && isValidId(data.senderUid)
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 60
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 240
+        && data.glow in ['gold', 'rose', 'pearl', 'lavender']
+        && hasValidTimestamp(data.createdAt);
+    }
+
+    function isValidLantern(data, treeId) {
+      return data.keys().hasAll(['treeId', 'authorUid', 'authorName', 'wish', 'glow', 'createdAt'])
+        && data.keys().hasOnly(['treeId', 'authorUid', 'authorName', 'wish', 'glow', 'createdAt'])
+        && isValidTreeId(data.treeId) && data.treeId == treeId
+        && isValidId(data.authorUid)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60
+        && data.wish is string && data.wish.size() >= 1 && data.wish.size() <= 280
+        && data.glow in ['gold', 'rose', 'pearl']
+        && hasValidTimestamp(data.createdAt);
+    }
+
+    function isValidBucketItem(data, treeId) {
+      return data.keys().hasAll(['treeId', 'title', 'note', 'completed', 'completedAt', 'createdBy', 'createdAt'])
+        && data.keys().hasOnly(['treeId', 'title', 'note', 'completed', 'completedAt', 'createdBy', 'createdAt'])
+        && isValidTreeId(data.treeId) && data.treeId == treeId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.note is string && data.note.size() <= 180
+        && data.completed is bool
+        && data.completedAt is string && data.completedAt.size() <= 40
+        && isValidId(data.createdBy)
+        && hasValidTimestamp(data.createdAt);
+    }
+
+    // ---- Shared Keepsake Trees ----
+    match /trees/{treeId} {
+      allow get: if isVerified() && isValidTreeId(treeId) && (
+        existing().ownerId == request.auth.uid
+        || exists(/databases/$(database)/documents/trees/$(treeId)/members/$(request.auth.uid))
+        || isInvitedPartner(treeId)
+      );
+
+      allow list: if isVerified() && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerified()
+        && isValidTreeId(treeId)
+        && isValidTree(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidTreeId(treeId)
+        && isValidTree(incoming())
+        && isTreeMember(treeId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'names', 'partnerFullName', 'partnerBirthday', 'firstKissDate',
+          'startDate', 'revealEyebrow', 'revealTitle', 'letterGreeting',
+          'letterBody', 'letterSignOff', 'songTitle', 'songArtist', 'songUrl',
+          'theme', 'updatedAt'
+        ]);
+
+      allow delete: if isVerified() && isValidTreeId(treeId) && existing().ownerId == request.auth.uid;
+
+      // Authorized Members subcollection
+      match /members/{memberUid} {
+        allow get: if isVerified()
+          && isValidTreeId(treeId)
+          && isValidId(memberUid)
+          && (memberUid == request.auth.uid || isTreeOwner(treeId));
+
+        allow list: if isVerified()
+          && existing().treeId == treeId
+          && (existing().uid == request.auth.uid || isTreeOwner(treeId));
+
+        allow create: if isVerified()
+          && isValidTreeId(treeId)
+          && isValidId(memberUid)
+          && isValidMember(incoming(), treeId, memberUid)
+          && incoming().uid == request.auth.uid
+          && incoming().createdAt == request.time
+          && (
+            (incoming().role == 'owner' && isTreeOwner(treeId))
+            || (incoming().role == 'partner' && isInvitedPartner(treeId))
+          );
+
+        allow update: if false;
+
+        allow delete: if isVerified()
+          && isValidTreeId(treeId)
+          && isValidId(memberUid)
+          && isTreeOwner(treeId)
+          && memberUid != request.auth.uid;
+      }
+
+      // Private Partner Invitation subcollection (strictly PII-isolated)
+      match /invites/{inviteId} {
+        allow get: if isVerified()
+          && isValidTreeId(treeId)
+          && isValidId(inviteId)
+          && inviteId == 'partner'
+          && (
+            isTreeOwner(treeId)
+            || (request.auth.token.email is string && existing().invitedEmail == request.auth.token.email.lower())
+          );
+
+        allow list: if false;
+
+        allow create: if isVerified()
+          && isValidTreeId(treeId)
+          && isValidId(inviteId)
+          && inviteId == 'partner'
+          && isValidInvite(incoming(), treeId)
+          && incoming().createdBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isTreeOwner(treeId);
+
+        allow update: if isVerified()
+          && isValidTreeId(treeId)
+          && isValidId(inviteId)
+          && inviteId == 'partner'
+          && isValidInvite(incoming(), treeId)
+          && isTreeOwner(treeId)
+          && incoming().treeId == existing().treeId
+          && incoming().createdBy == existing().createdBy
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['invitedEmail', 'updatedAt']);
+
+        allow delete: if isVerified()
+          && isValidTreeId(treeId)
+          && isValidId(inviteId)
+          && isTreeOwner(treeId);
+      }
+
+      // Shared Daily Leaf Memories subcollection
+      match /memories/{dayId} {
+        allow get: if isVerified()
+          && isValidTreeId(treeId)
+          && isValidId(dayId)
+          && isTreeMember(treeId);
+
+        allow list: if isVerified()
+          && existing().treeId == treeId
+          && isTreeMember(treeId);
+
+        allow create: if isVerified()
+          && isValidTreeId(treeId)
+          && isValidId(dayId)
+          && isValidMemory(incoming(), treeId)
+          && dayId == 'day-' + string(incoming().dayNumber)
+          && incoming().authorUid == request.auth.uid
+          && incoming().updatedByUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isTreeMember(treeId);
+
+        allow update: if isVerified()
+          && isValidTreeId(treeId)
+          && isValidId(dayId)
+          && isValidMemory(incoming(), treeId)
+          && isTreeMember(treeId)
+          && incoming().treeId == existing().treeId
+          && incoming().dayNumber == existing().dayNumber
+          && incoming().authorUid == existing().authorUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedByUid == request.auth.uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'note', 'glow', 'pinned', 'updatedByUid', 'authorName', 'updatedAt'
+          ]);
+
+        allow delete: if isVerified()
+          && isValidTreeId(treeId)
+          && isValidId(dayId)
+          && isTreeMember(treeId);
+      }
+
+      // Timestamped Live Sparkles / Whisper Notes subcollection
+      match /sparkles/{sparkleId} {
+        allow get: if isVerified()
+          && isValidTreeId(treeId)
+          && isValidId(sparkleId)
+          && isTreeMember(treeId);
+
+        allow list: if isVerified()
+          && existing().treeId == treeId
+          && isTreeMember(treeId);
+
+        allow create: if isVerified()
+          && isValidTreeId(treeId)
+          && isValidId(sparkleId)
+          && isValidSparkle(incoming(), treeId)
+          && incoming().senderUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && isTreeMember(treeId);
+
+        allow update: if false;
+
+        allow delete: if isVerified()
+          && isValidTreeId(treeId)
+          && isValidId(sparkleId)
+          && isTreeMember(treeId);
+      }
+
+      // Interactive New Year Wish Lanterns subcollection
+      match /lanterns/{lanternId} {
+        allow get: if isVerified()
+          && isValidTreeId(treeId)
+          && isValidId(lanternId)
+          && isTreeMember(treeId);
+
+        allow list: if isVerified()
+          && existing().treeId == treeId
+          && isTreeMember(treeId);
+
+        allow create: if isVerified()
+          && isValidTreeId(treeId)
+          && isValidId(lanternId)
+          && isValidLantern(incoming(), treeId)
+          && incoming().authorUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && isTreeMember(treeId);
+
+        allow update: if false;
+
+        allow delete: if isVerified()
+          && isValidTreeId(treeId)
+          && isValidId(lanternId)
+          && isTreeMember(treeId);
+      }
+
+      // Shared Message in a Bottle Bucket List subcollection
+      match /bucket/{itemId} {
+        allow get: if isVerified()
+          && isValidTreeId(treeId)
+          && isValidId(itemId)
+          && isTreeMember(treeId);
+
+        allow list: if isVerified()
+          && existing().treeId == treeId
+          && isTreeMember(treeId);
+
+        allow create: if isVerified()
+          && isValidTreeId(treeId)
+          && isValidId(itemId)
+          && isValidBucketItem(incoming(), treeId)
+          && incoming().createdBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && isTreeMember(treeId);
+
+        allow update: if isVerified()
+          && isValidTreeId(treeId)
+          && isValidId(itemId)
+          && isValidBucketItem(incoming(), treeId)
+          && isTreeMember(treeId)
+          && incoming().treeId == existing().treeId
+          && incoming().createdBy == existing().createdBy
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'completedAt', 'title', 'note']);
+
+        allow delete: if isVerified()
+          && isValidTreeId(treeId)
+          && isValidId(itemId)
+          && isTreeMember(treeId);
+      }
+    }
+  }
+}

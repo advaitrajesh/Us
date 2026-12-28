@@ -1,0 +1,417 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-sans: "Manrope", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: #070914;
+    color: #f8f3eb;
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+    scroll-behavior: smooth;
+    overscroll-behavior: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button,
+  a,
+  input,
+  textarea,
+  select {
+    font-family: inherit;
+    touch-action: manipulation;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: 1.5px solid rgba(246, 214, 148, 0.78);
+    outline-offset: 2px;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.glass-surface {
+  background: linear-gradient(155deg, rgba(16, 19, 36, 0.84) 0%, rgba(11, 13, 25, 0.90) 100%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 240, 212, 0.12);
+  box-shadow: 0 24px 64px -20px rgba(0, 0, 0, 0.75);
+}
+
+.glass-subtle {
+  background: rgba(12, 15, 29, 0.56);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 240, 212, 0.1);
+}
+
+.starlight-scrollbar {
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(245, 215, 160, 0.24) transparent;
+}
+
+.starlight-scrollbar::-webkit-scrollbar {
+  width: 5px;
+}
+
+.starlight-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.starlight-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(245, 215, 160, 0.24);
+  border-radius: 999px;
+}
+
+.starlight-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(245, 215, 160, 0.42);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
+  .animate-slide-up {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes auraBreath {
+  0%,
+  100% {
+    opacity: 0.52;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  50% {
+    opacity: 0.88;
+    transform: translate(-50%, -50%) scale(1.075);
+  }
+}
+
+@keyframes romanticFloat {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.88);
+    opacity: 0;
+  }
+  18% {
+    opacity: var(--spark-opacity, 0.72);
+  }
+  55% {
+    transform: translate3d(var(--spark-drift-x, 18px), calc(var(--spark-rise, -120px) * 0.55), 0) scale(1.08);
+    opacity: calc(var(--spark-opacity, 0.72) * 0.95);
+  }
+  82% {
+    opacity: calc(var(--spark-opacity, 0.72) * 0.55);
+  }
+  100% {
+    transform: translate3d(calc(var(--spark-drift-x, 18px) * 1.45), var(--spark-rise, -120px), 0) scale(0.75);
+    opacity: 0;
+  }
+}
+
+@keyframes diamondTwinkle {
+  0%,
+  100% {
+    opacity: 0.14;
+    transform: scale(0.55) rotate(0deg);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.18) rotate(12deg);
+  }
+  55% {
+    opacity: 0.85;
+    transform: scale(0.92) rotate(18deg);
+  }
+}
+
+@keyframes bokehDrift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: var(--bokeh-opacity, 0.24);
+  }
+  50% {
+    transform: translate3d(var(--bokeh-dx, 26px), var(--bokeh-dy, -22px), 0) scale(1.14);
+    opacity: calc(var(--bokeh-opacity, 0.24) * 1.45);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-slide-up {
+  animation: slideUp 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.romantic-aura {
+  animation: auraBreath 9s ease-in-out infinite;
+}
+
+.css-floating-spark {
+  animation: romanticFloat var(--spark-duration, 10s) ease-in-out var(--spark-delay, 0s) infinite;
+}
+
+.css-diamond-star {
+  animation: diamondTwinkle var(--twinkle-duration, 4.2s) ease-in-out var(--twinkle-delay, 0s) infinite;
+}
+
+.css-bokeh-orb {
+  animation: bokehDrift var(--bokeh-duration, 16s) ease-in-out var(--bokeh-delay, 0s) infinite;
+}
+
+@keyframes lanternBob {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-1.2deg);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0) rotate(1.2deg);
+  }
+}
+
+@keyframes lanternLaunch {
+  0% {
+    transform: translate3d(0, 220px, 0) scale(0.78);
+    opacity: 0;
+  }
+  22% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes flameFlicker {
+  0%,
+  100% {
+    opacity: 0.88;
+    transform: scale(0.96, 0.94);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.04, 1.09);
+  }
+  65% {
+    opacity: 0.92;
+    transform: scale(0.98, 1.02);
+  }
+}
+
+@keyframes lanternMote {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.65);
+    opacity: 0;
+  }
+  28% {
+    opacity: 0.72;
+  }
+  100% {
+    transform: translate3d(var(--mote-dx, 6px), 18px, 0) scale(0.2);
+    opacity: 0;
+  }
+}
+
+@keyframes sparkleStarTwinkle {
+  0%,
+  100% {
+    transform: scale(0.86);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scale(1.16);
+    opacity: 1;
+  }
+}
+
+@keyframes sparkleStarSettle {
+  0% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.38);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.sky-lantern-bob {
+  animation: lanternBob var(--lantern-dur, 8s) ease-in-out var(--lantern-delay, 0s) infinite;
+}
+
+.sky-lantern-launch {
+  animation: lanternLaunch 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.sky-lantern-flame {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: flameFlicker 2.1s ease-in-out infinite;
+}
+
+.sky-lantern-mote {
+  animation: lanternMote var(--mote-dur, 4.4s) ease-out var(--mote-delay, 0s) infinite;
+}
+
+.sparkle-star-twinkle {
+  animation: sparkleStarTwinkle var(--sstar-dur, 4.6s) ease-in-out var(--sstar-delay, 0s) infinite;
+}
+
+.sparkle-star-settle {
+  animation: sparkleStarSettle 750ms cubic-bezier(0.22, 1, 0.36, 1) 850ms both;
+}
+
+@keyframes waxSealPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow:
+      0 14px 48px -6px rgba(242, 208, 145, 0.42),
+      inset 0 2px 10px rgba(255, 245, 214, 0.55),
+      inset 0 -6px 14px rgba(56, 32, 8, 0.58);
+  }
+  50% {
+    transform: scale(1.04);
+    box-shadow:
+      0 16px 64px -4px rgba(242, 208, 145, 0.62),
+      inset 0 2px 12px rgba(255, 245, 214, 0.65),
+      inset 0 -6px 14px rgba(56, 32, 8, 0.58);
+  }
+}
+
+@keyframes bottleBob {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-6deg);
+  }
+  50% {
+    transform: translate3d(3px, -5px, 0) rotate(5deg);
+  }
+}
+
+@keyframes bottleRipple {
+  0% {
+    transform: scale(0.72);
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(1.58);
+    opacity: 0;
+  }
+}
+
+.wax-seal-pulse {
+  animation: waxSealPulse 3.6s ease-in-out infinite;
+}
+
+.bottle-bob {
+  animation: bottleBob 5.8s ease-in-out infinite;
+}
+
+.bottle-ripple {
+  animation: bottleRipple 3.8s ease-out infinite;
+}
+
+@keyframes kenBurnsSoft {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.06) translate3d(0, -1%, 0);
+  }
+}
+
+@keyframes slideProgress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.slideshow-ken-burns {
+  animation: kenBurnsSoft 5.6s ease-out forwards;
+}
+
+.slideshow-progress-fill {
+  transform-origin: left center;
+  animation: slideProgress 5s linear forwards;
+}
+
+.scrollbar-hidden {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.scrollbar-hidden::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .romantic-aura,
+  .css-floating-spark,
+  .css-diamond-star,
+  .css-bokeh-orb,
+  .sky-lantern-bob,
+  .sky-lantern-launch,
+  .sky-lantern-flame,
+  .sky-lantern-mote,
+  .sparkle-star-twinkle,
+  .sparkle-star-settle,
+  .wax-seal-pulse,
+  .bottle-bob,
+  .bottle-ripple,
+  .slideshow-ken-burns {
+    animation: none !important;
+  }
+}
