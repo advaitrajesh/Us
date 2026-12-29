@@ -21,31 +21,53 @@ const WEATHER_SYNC_KEY = 'our_twinkling_tree_weather_sync_v1';
 const FIREWORKS_KEY = 'our_twinkling_tree_fireworks_v1';
 const MOON_NOTE_KEY = 'our_twinkling_tree_moon_note_v1';
 
-export const DEFAULT_BUCKET_LIST: BucketListItem[] = [
-  {
-    id: 'seed-bucket-1',
-    title: 'Watch the stars together with Iris playing softly',
-    note: 'Blanket, late-night snacks, zero phones',
-    completed: false,
-    createdAt: '2026-12-26T00:00:01.000Z',
-  },
-  {
-    id: 'seed-bucket-2',
-    title: 'Take a sunrise drive by the water',
-    note: 'Bring coffee & take one blurry film photo',
-    completed: false,
-    createdAt: '2026-12-26T00:00:02.000Z',
-  },
-  {
-    id: 'seed-bucket-3',
-    title: 'Write New Year letters to open together in 2028',
-    completed: false,
-    createdAt: '2026-12-26T00:00:03.000Z',
-  },
+const LEGACY_SEED_BUCKET_IDS = new Set(['seed-bucket-1', 'seed-bucket-2', 'seed-bucket-3']);
+
+const BUCKET_TITLES: readonly string[] = [
+  'House on the sea shore',
+  'Lantern Festival, Thailand',
+  'Stargazing picnic',
+  'Roadtrip',
+  'Photobooth',
+  'Pottery',
+  'Skydiving / Bungee jumping',
+  'Deep-sea diving',
+  'Rollercoaster',
+  'Salsa',
+  'Onam / Vishu together',
+  'Horror movie in theatres',
+  'Visit Sinquerim Beach',
+  'Watch European football in a stadium',
+  'Karaoke night',
+  'Train ride together',
+  'Outdoor movie night (projector)',
+  'Hot air balloon',
+  'Bun Parotta and beef',
+  'Running a marathon together',
+  'Home movie date',
+  'Driveway movie',
+  'Horse riding',
+  'Sitting at Marine Drive',
+  'Spain + Italy + Monaco + Paris + Venice',
+  'Charter plane and fly beside each other',
+  'Make dinner and feed my love',
+  'Royal Opera House Ballet',
+  'Stargazing',
 ];
+
+export const DEFAULT_BUCKET_LIST: BucketListItem[] = BUCKET_TITLES.map((title, idx) => ({
+  id: `seed-advait-bucket-${idx + 1}`,
+  title,
+  completed: false,
+  // Descending seconds keep Advait's exact written order under newest-first sorting
+  createdAt: `2026-12-29T00:00:${String(Math.max(0, 59 - idx)).padStart(2, '0')}.000Z`,
+}));
 
 export const DEFAULT_MOON_NOTE =
   "If you're reading this at 2 AM looking up at the moon, know I'm probably looking up at it too — quietly thinking about how lucky I am that you're mine.";
+
+const LEGACY_DEFAULT_LETTER_BODY =
+  'Happy New Year, my love. I wanted to give you something that quietly grows with us long after the midnight fireworks fade.\n\nEvery single leaf on this tree is a real day we have shared since June 15, 2024 — our first hundred days, your birthdays, our first kiss on March 27, 2025, and every quiet laugh in between. Look closely at the stars too — I hid a heart and a D in the sky just for you.\n\nWhenever you miss me or want to smile, tap any glowing light. Tomorrow there will be one more.';
 
 export const DEFAULT_PROFILE: CoupleProfile = {
   title: 'Our Twinkling Tree',
@@ -59,7 +81,7 @@ export const DEFAULT_PROFILE: CoupleProfile = {
   revealTitle: 'Happy New Year, Durga',
   letterGreeting: 'My dearest Durga,',
   letterBody:
-    'Happy New Year, my love. I wanted to give you something that quietly grows with us long after the midnight fireworks fade.\n\nEvery single leaf on this tree is a real day we have shared since June 15, 2024 — our first hundred days, your birthdays, our first kiss on March 27, 2025, and every quiet laugh in between. Look closely at the stars too — I hid a heart and a D in the sky just for you.\n\nWhenever you miss me or want to smile, tap any glowing light. Tomorrow there will be one more.',
+    "Happy New Year, my love.\nI love you a whole lot.\nI am very excited to spend all the upcoming years with you.\nIt is going to be us and our pets with the convertible Porsche and an American Muscle.\n\nWe could then have infinite sleepovers.\nI want to roll over to the side of my bed and see you.\nI can still see in my head how you were asleep on me.\nI can't wait to marry you..the thought of it makes me very very emotional hehe.\nI want to wipe your tears,hold your hand,take care of you,and have the rest of my life with you and ofcourse hold your hair back when you puke and clean up too.\n\nYou, my love, is the greatest thing that has happened to me.\nI miss cuddling with you.\nI miss the whole of you.\nI miss your nose scrunch.\nI miss your goofiness.\nI miss you so much that you would never understand(hehe)\nAYEAYE hehe(so cheesy)\n\nThank you for sticking with me when times got hard.\nI love you more than I could ever express(in words-otherwise yes I do love loud)\nLike I said before, that is the only instance I feel my vocabulary is lacking.\nI have been working on this for like a week. I hope you really like it.",
   letterSignOff: 'Always yours, Advait',
   songTitle: 'Iris (Instrumental)',
   songArtist: 'The Goo Goo Dolls',
@@ -200,7 +222,9 @@ export function loadProfile(): CoupleProfile {
           ? parsed.letterGreeting
           : DEFAULT_PROFILE.letterGreeting,
       letterBody:
-        typeof parsed.letterBody === 'string' && parsed.letterBody.trim()
+        typeof parsed.letterBody === 'string' &&
+        parsed.letterBody.trim() &&
+        parsed.letterBody.trim() !== LEGACY_DEFAULT_LETTER_BODY
           ? parsed.letterBody
           : DEFAULT_PROFILE.letterBody,
       letterSignOff:
@@ -496,6 +520,12 @@ export function loadBucketList(): BucketListItem[] {
           createdAt: typeof item.createdAt === 'string' ? item.createdAt : new Date().toISOString(),
         });
       }
+    }
+    if (
+      valid.length > 0 &&
+      valid.every((item) => LEGACY_SEED_BUCKET_IDS.has(item.id) && !item.completed)
+    ) {
+      return [...DEFAULT_BUCKET_LIST];
     }
     return valid;
   } catch {

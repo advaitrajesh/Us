@@ -505,8 +505,13 @@ export default function App() {
     setCloudMessage('');
     try {
       await signInWithGoogle();
-    } catch {
-      setCloudError('Google sign-in was cancelled or blocked. Please try again.');
+    } catch (err) {
+      const code = (err as { code?: string } | null)?.code;
+      if (code === 'auth/popup-blocked') {
+        setCloudError('Your browser blocked the Google sign-in window. Allow popups for this site and tap again.');
+      } else {
+        setCloudError('Google sign-in was cancelled or blocked. Please try again.');
+      }
     } finally {
       setCloudBusy(false);
     }
@@ -905,7 +910,7 @@ export default function App() {
       data-replaying={isReplaying ? 'true' : 'false'}
       data-selected-day={selectedDay ?? ''}
       data-theme={profile.theme}
-      className="relative h-screen w-screen overflow-hidden bg-[#070914] text-[#f8f3eb]"
+      className="relative h-screen h-[100dvh] w-full overflow-hidden bg-[#070914] text-[#f8f3eb]"
     >
       {/* Layer 1: Custom CSS romantic twilight sky, volumetric aura, floating bokeh & diamond stars */}
       <RomanticBackgroundCSS
@@ -993,7 +998,7 @@ export default function App() {
       {selectedDay === null && (
         <section
           aria-label="Days together summary"
-          className="pointer-events-none fixed inset-x-0 bottom-4 z-20 flex flex-col items-center px-4 text-center sm:bottom-6"
+          className="pointer-events-none fixed inset-x-0 bottom-4 z-20 flex flex-col items-center px-4 pb-[env(safe-area-inset-bottom,0px)] text-center sm:bottom-6"
         >
           {/* Replay scrubber bar when Watch Us Grow is active */}
           {isReplaying && (

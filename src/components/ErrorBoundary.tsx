@@ -37,7 +37,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   public render(): ReactNode {
     if (this.state.hasError) {
       return (
-        <div className="flex h-screen w-screen flex-col items-center justify-center bg-[#070914] px-6 text-center text-[#f8f3eb]">
+        <div className="flex h-screen h-[100dvh] w-full flex-col items-center justify-center bg-[#070914] px-6 text-center text-[#f8f3eb]">
           <h1 className="font-display text-4xl font-medium text-[#fff8ee]">
             Our Twinkling Tree
           </h1>

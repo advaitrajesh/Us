@@ -108,7 +108,7 @@ export function MemoriesSlideshow({ photos }: MemoriesSlideshowProps) {
       <div
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
-        className="relative aspect-[4/3.8] w-full overflow-hidden rounded-2xl border border-[#f2d091]/22 bg-[#070914] shadow-[0_14px_40px_-14px_rgba(0,0,0,0.8)] select-none sm:aspect-[4/4]"
+        className="relative aspect-square w-full overflow-hidden rounded-2xl border border-[#f2d091]/22 bg-[#070914] shadow-[0_14px_40px_-14px_rgba(0,0,0,0.8)] select-none"
         style={{ touchAction: 'pan-y' }}
       >
         {/* Crossfading photo layers */}

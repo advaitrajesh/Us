@@ -109,6 +109,7 @@ export const BackgroundYouTubeAudio = forwardRef<BackgroundAudioHandle, Backgrou
     const playerRef = useRef<YTPlayer | null>(null);
     const readyRef = useRef(false);
     const desiredPlayRef = useRef(shouldPlay);
+    const pendingPlayRef = useRef(false);
     const loadedIdRef = useRef(videoId);
     const onPlaybackChangeRef = useRef(onPlaybackChange);
 
@@ -119,11 +120,15 @@ export const BackgroundYouTubeAudio = forwardRef<BackgroundAudioHandle, Backgrou
       play: () => {
         desiredPlayRef.current = true;
         if (readyRef.current && playerRef.current) {
+          pendingPlayRef.current = false;
           tryStartPlayback(playerRef.current);
+        } else {
+          pendingPlayRef.current = true;
         }
       },
       pause: () => {
         desiredPlayRef.current = false;
+        pendingPlayRef.current = false;
         if (readyRef.current && playerRef.current) {
           try {
             playerRef.current.pauseVideo();
@@ -172,7 +177,8 @@ export const BackgroundYouTubeAudio = forwardRef<BackgroundAudioHandle, Backgrou
               } catch {
                 // Ignore attribute race
               }
-              if (desiredPlayRef.current) {
+              if (desiredPlayRef.current || pendingPlayRef.current) {
+                pendingPlayRef.current = false;
                 tryStartPlayback(event.target);
                 window.setTimeout(() => {
                   if (cancelled) return;
@@ -259,7 +265,7 @@ export const BackgroundYouTubeAudio = forwardRef<BackgroundAudioHandle, Backgrou
       <div
         ref={mountRef}
         aria-hidden="true"
-        className="pointer-events-none fixed -left-[9999px] -top-[9999px] h-[200px] w-[200px] opacity-0"
+        className="pointer-events-none fixed bottom-0 right-0 h-px w-px overflow-hidden opacity-[0.001]"
       />
     );
   }

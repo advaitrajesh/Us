@@ -102,9 +102,11 @@ export function LoveLetterModal({
           <p className="font-display text-[26px] italic text-[#ffebc2]">
             {profile.letterGreeting}
           </p>
-          <div className="space-y-4 font-display text-[21px] leading-[1.58] text-[#f5ede1]/95">
+          <div className="space-y-4 font-display text-[20px] leading-[1.55] text-[#f5ede1]/95 sm:text-[21px]">
             {profile.letterBody.split(/\n\s*\n/).map((para, idx) => (
-              <p key={idx}>{para}</p>
+              <p key={idx} className="whitespace-pre-line">
+                {para}
+              </p>
             ))}
           </div>
           <p className="font-display pt-2 text-[24px] italic text-[#f2d091]">
