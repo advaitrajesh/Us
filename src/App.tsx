@@ -508,9 +508,23 @@ export default function App() {
     } catch (err) {
       const code = (err as { code?: string } | null)?.code;
       if (code === 'auth/popup-blocked') {
-        setCloudError('Your browser blocked the Google sign-in window. Allow popups for this site and tap again.');
+        setCloudError('Your browser blocked the Google sign-in popup. Allow popups or open this app in its own browser tab, then tap again.');
+      } else if (code === 'auth/popup-closed-by-user') {
+        setCloudError('The Google sign-in window was closed before finishing. Tap again to complete sign-in.');
+      } else if (code === 'auth/cancelled-popup-request') {
+        setCloudError('Sign-in was interrupted by another click. Please tap once and wait for the popup.');
+      } else if (code === 'auth/unauthorized-domain') {
+        setCloudError(`This link (${window.location.hostname}) is not allowlisted in Firebase Auth yet. Open the main preview/dev link or add this domain in Firebase Console → Authentication → Settings → Authorized domains.`);
+      } else if (code === 'auth/operation-not-supported-in-this-environment') {
+        setCloudError('This in-app browser cannot open Google Sign-In popups. Open the link directly in Chrome or Safari and try again.');
+      } else if (code === 'auth/network-request-failed') {
+        setCloudError('Could not reach Google Sign-In. Check your internet connection or ad-blocker and try again.');
       } else {
-        setCloudError('Google sign-in was cancelled or blocked. Please try again.');
+        setCloudError(
+          code
+            ? `Google sign-in failed (${code}). Try opening in Chrome or Safari in its own tab.`
+            : 'Google sign-in was cancelled or blocked. Try opening in Chrome or Safari in its own tab.'
+        );
       }
     } finally {
       setCloudBusy(false);
