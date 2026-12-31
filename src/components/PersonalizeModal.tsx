@@ -156,17 +156,17 @@ export function PersonalizeModal({
 
   return (
     <div
-      className="animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-[#050712]/74 p-4"
+      className="animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-[#050712]/74 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] pt-[max(0.75rem,env(safe-area-inset-top,0px))] sm:p-5"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-label="Personalize tree settings"
         onClick={(e) => e.stopPropagation()}
-        className="glass-surface starlight-scrollbar animate-slide-up max-h-[88vh] w-full max-w-[560px] overflow-y-auto rounded-2xl p-6 sm:p-8"
+        className="glass-surface animate-slide-up flex max-h-[90dvh] w-full max-w-[560px] flex-col overflow-hidden rounded-2xl"
       >
-        <div className="flex items-start justify-between gap-4">
-          <div>
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#fff0d4]/10 px-5 pb-4 pt-5 sm:px-8 sm:pt-7">
+          <div className="min-w-0">
             <h2 className="font-display text-[32px] font-medium leading-none text-[#fff8ee]">
               Personalize
             </h2>
@@ -184,10 +184,11 @@ export function PersonalizeModal({
           </button>
         </div>
 
+        <div className="starlight-scrollbar flex-1 overflow-y-auto overscroll-contain px-5 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] pt-5 sm:px-8 sm:pb-8">
         {/* Shared Cloud Sync section (outside form submit so actions run cleanly) */}
         <section
           aria-label="Shared cloud sync"
-          className="mt-5 rounded-xl border border-[#f2d091]/20 bg-white/[0.03] p-4"
+          className="rounded-xl border border-[#f2d091]/20 bg-white/[0.03] p-4"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -640,6 +641,7 @@ export function PersonalizeModal({
             </button>
           </div>
         </form>
+        </div>
       </div>
     </div>
   );

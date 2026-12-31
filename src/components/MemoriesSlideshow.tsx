@@ -104,79 +104,78 @@ export function MemoriesSlideshow({ photos }: MemoriesSlideshowProps) {
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Swipeable cinematic keepsake frame */}
-      <div
+      {/* Clean story progress bar sitting right above the frame (never covers faces or bright skies) */}
+      <div className="flex items-center gap-1 px-0.5">
+        {segmented ? (
+          photos.map((photo, idx) => (
+            <div
+              key={photo.id}
+              className="h-[2.5px] flex-1 overflow-hidden rounded-full bg-white/18"
+            >
+              {idx < safeIndex ? (
+                <div className="h-full w-full bg-[#f5dba3]" />
+              ) : idx === safeIndex ? (
+                <div
+                  key={`bar-${idx}-${cycleKey}-${isPlaying ? 'play' : 'pause'}`}
+                  className={`h-full w-full bg-[#f5dba3] ${
+                    isPlaying && !lightboxOpen ? 'slideshow-progress-fill' : 'origin-left scale-x-100 opacity-65'
+                  }`}
+                />
+              ) : null}
+            </div>
+          ))
+        ) : (
+          <div className="h-[2.5px] w-full overflow-hidden rounded-full bg-white/18">
+            <div
+              className="h-full rounded-full bg-[#f5dba3] transition-all duration-500 ease-out"
+              style={{ width: `${continuousPct}%` }}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Natural-aspect-ratio keepsake stage — zero cropping, zero fake sidebars, zero text overlaid on photos */}
+      <figure
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
-        className="relative aspect-square w-full overflow-hidden rounded-2xl border border-[#f2d091]/22 bg-[#070914] shadow-[0_14px_40px_-14px_rgba(0,0,0,0.8)] select-none"
+        className="flex flex-col items-center gap-2.5 select-none"
         style={{ touchAction: 'pan-y' }}
       >
-        {/* Crossfading photo layers */}
-        <div
-          key={`${activePhoto.id}-${cycleKey}`}
-          className="animate-fade-in absolute inset-0"
-        >
-          <img
-            src={activePhoto.src}
-            alt={activePhoto.alt}
+        <div className="flex min-h-[190px] w-full items-center justify-center sm:min-h-[220px]">
+          <button
+            key={`${activePhoto.id}-${cycleKey}`}
+            type="button"
             onClick={() => setLightboxOpen(true)}
-            className={`h-full w-full cursor-pointer object-cover ${
-              isPlaying && !lightboxOpen ? 'slideshow-ken-burns' : ''
-            }`}
-            style={{ objectPosition: activePhoto.objectPosition }}
-          />
+            aria-label={`Open full screen: ${activePhoto.caption}`}
+            className="animate-fade-in block w-fit max-w-full overflow-hidden rounded-2xl border border-[#f2d091]/24 bg-[#070914] shadow-[0_14px_40px_-14px_rgba(0,0,0,0.8)] transition-colors hover:border-[#f2d091]/52 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f2d091]/55"
+          >
+            <img
+              src={activePhoto.src}
+              alt={activePhoto.alt}
+              className="block h-auto max-h-[40dvh] w-auto max-w-full object-contain sm:max-h-[370px]"
+            />
+          </button>
         </div>
 
-        {/* Top story-style progress indicator (adapts seamlessly for large albums) */}
-        <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex items-center gap-1">
-          {segmented ? (
-            photos.map((photo, idx) => (
-              <div
-                key={photo.id}
-                className="h-[2.5px] flex-1 overflow-hidden rounded-full bg-white/25"
-              >
-                {idx < safeIndex ? (
-                  <div className="h-full w-full bg-[#f5dba3]" />
-                ) : idx === safeIndex ? (
-                  <div
-                    key={`bar-${idx}-${cycleKey}-${isPlaying ? 'play' : 'pause'}`}
-                    className={`h-full w-full bg-[#f5dba3] ${
-                      isPlaying && !lightboxOpen ? 'slideshow-progress-fill' : 'origin-left scale-x-100 opacity-65'
-                    }`}
-                  />
-                ) : null}
-              </div>
-            ))
-          ) : (
-            <div className="h-[2.5px] w-full overflow-hidden rounded-full bg-white/25">
-              <div
-                className="h-full rounded-full bg-[#f5dba3] transition-all duration-500 ease-out"
-                style={{ width: `${continuousPct}%` }}
-              />
-            </div>
-          )}
-        </div>
-
-        {/* Subtle fullscreen expand button in top-right */}
-        <button
-          type="button"
-          onClick={() => setLightboxOpen(true)}
-          aria-label="Open photo full screen"
-          className="absolute right-3 top-6 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-[#fff0d4]/22 bg-[#060812]/62 text-[#fff5e4] backdrop-blur-sm transition-colors hover:border-[#f2d091]/55 hover:bg-[#060812]/85"
-        >
-          <Maximize2 className="h-3.5 w-3.5" />
-        </button>
-
-        {/* Bottom warm caption scrim */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-2 bg-gradient-to-t from-[#050711]/88 via-[#050711]/35 to-transparent px-4 pb-3 pt-12">
-          <p className="font-display text-[21px] italic leading-tight text-[#ffefd2]">
-            {activePhoto.caption}
-          </p>
-          <span className="shrink-0 text-[11px] tracking-[0.06em] text-[#e5d9c9]/85 tabular-nums">
-            {safeIndex + 1} / {count}
-          </span>
-        </div>
-      </div>
+        <figcaption className="flex w-full items-start justify-between gap-3 px-0.5">
+          <div className="min-w-0">
+            <p className="font-display text-[20px] italic leading-snug text-[#ffefd2] sm:text-[21px]">
+              {activePhoto.caption}
+            </p>
+            <p className="mt-0.5 text-[11px] tracking-[0.06em] text-[#cbbda9]/85 tabular-nums">
+              {safeIndex + 1} / {count}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setLightboxOpen(true)}
+            aria-label="Open photo full screen"
+            className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#fff0d4]/20 bg-white/[0.04] text-[#fff5e4] transition-colors hover:border-[#f2d091]/55 hover:bg-white/[0.09]"
+          >
+            <Maximize2 className="h-3.5 w-3.5" />
+          </button>
+        </figcaption>
+      </figure>
 
       {/* Thumb-friendly playback & step controls */}
       <div className="flex items-center justify-between gap-2">
@@ -228,7 +227,7 @@ export function MemoriesSlideshow({ photos }: MemoriesSlideshowProps) {
                 onClick={() => jumpTo(idx)}
                 aria-label={`Show photo ${idx + 1}: ${photo.caption}`}
                 aria-current={active ? 'true' : undefined}
-                className={`relative aspect-[4/3] w-[62px] shrink-0 overflow-hidden rounded-lg border transition-all duration-200 ${
+                className={`relative aspect-square w-[54px] shrink-0 overflow-hidden rounded-lg border bg-[#070914] transition-all duration-200 ${
                   active
                     ? 'scale-[1.03] border-[#f2d091] opacity-100 ring-1 ring-[#f2d091]/40'
                     : 'border-[#fff0d4]/14 opacity-55 hover:opacity-90'

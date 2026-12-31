@@ -89,24 +89,24 @@ const THEME_PALETTES: Record<
 > = {
   'midnight-rose': {
     bgGradient:
-      'radial-gradient(ellipse 90% 60% at 50% 42%, #261b39 0%, #12162e 45%, #070914 100%)',
+      'radial-gradient(ellipse 84% 56% at 50% 42%, #20122c 0%, #0b0c1c 44%, #010104 82%, #000000 100%)',
     auraPrimary:
-      'radial-gradient(circle, rgba(255, 210, 182, 0.28) 0%, rgba(235, 148, 178, 0.16) 32%, rgba(128, 98, 174, 0.06) 56%, rgba(128, 98, 174, 0) 72%)',
+      'radial-gradient(circle, rgba(255, 214, 168, 0.24) 0%, rgba(235, 152, 178, 0.13) 32%, rgba(128, 92, 164, 0.04) 56%, rgba(128, 92, 164, 0) 70%)',
     auraSecondary:
-      'radial-gradient(circle, rgba(248, 224, 168, 0.22) 0%, rgba(232, 168, 134, 0.09) 38%, rgba(232, 168, 134, 0) 70%)',
+      'radial-gradient(circle, rgba(252, 224, 160, 0.18) 0%, rgba(238, 170, 146, 0.07) 38%, rgba(238, 170, 146, 0) 68%)',
     bokehColors: [
-      'rgba(255, 212, 166, 0.32)',
-      'rgba(244, 168, 196, 0.26)',
-      'rgba(255, 238, 204, 0.28)',
-      'rgba(196, 172, 235, 0.22)',
+      'rgba(255, 218, 168, 0.18)',
+      'rgba(244, 174, 198, 0.15)',
+      'rgba(255, 238, 206, 0.16)',
+      'rgba(202, 176, 236, 0.12)',
     ],
-    sparkColor: '#ffeed0',
-    sparkGlow: 'rgba(255, 218, 160, 0.55)',
-    starColor: '#fff8ec',
+    sparkColor: '#ffefd6',
+    sparkGlow: 'rgba(255, 218, 156, 0.48)',
+    starColor: '#fff8ee',
   },
   'starlight-gold': {
     bgGradient:
-      'radial-gradient(ellipse 90% 60% at 50% 42%, #271f1b 0%, #131628 46%, #070812 100%)',
+      'radial-gradient(ellipse 86% 56% at 50% 42%, #241b16 0%, #0d0f1d 44%, #010103 82%, #000000 100%)',
     auraPrimary:
       'radial-gradient(circle, rgba(255, 224, 152, 0.30) 0%, rgba(242, 178, 108, 0.16) 34%, rgba(146, 104, 62, 0.06) 58%, rgba(146, 104, 62, 0) 74%)',
     auraSecondary:
@@ -123,7 +123,7 @@ const THEME_PALETTES: Record<
   },
   'aurora-pearl': {
     bgGradient:
-      'radial-gradient(ellipse 90% 60% at 50% 42%, #162b3d 0%, #0d182b 48%, #060913 100%)',
+      'radial-gradient(ellipse 86% 56% at 50% 42%, #132536 0%, #091220 46%, #010206 82%, #000000 100%)',
     auraPrimary:
       'radial-gradient(circle, rgba(196, 232, 255, 0.26) 0%, rgba(164, 224, 216, 0.14) 34%, rgba(154, 156, 232, 0.06) 58%, rgba(154, 156, 232, 0) 74%)',
     auraSecondary:
@@ -147,17 +147,17 @@ export function RomanticBackgroundCSS({ theme, liveSkyPhase }: RomanticBackgroun
   const { bokehOrbs, floatingSparks, diamondStars } = useMemo(() => {
     const rng = createSeededRandom(9152024);
 
-    const orbs = Array.from({ length: 7 }, (_, i) => ({
+    const orbs = Array.from({ length: 5 }, (_, i) => ({
       id: i,
-      left: `${6 + rng() * 88}%`,
-      top: `${10 + rng() * 76}%`,
-      size: 110 + rng() * 170,
+      left: `${10 + rng() * 80}%`,
+      top: `${16 + rng() * 68}%`,
+      size: 56 + rng() * 76,
       colorIndex: i % 4,
-      duration: 16 + rng() * 14,
+      duration: 18 + rng() * 14,
       delay: -rng() * 14,
-      dx: (rng() - 0.5) * 40,
-      dy: -12 - rng() * 26,
-      opacity: 0.20 + rng() * 0.16,
+      dx: (rng() - 0.5) * 30,
+      dy: -10 - rng() * 20,
+      opacity: 0.08 + rng() * 0.08,
     }));
 
     const sparks = Array.from({ length: 14 }, (_, i) => ({
@@ -192,11 +192,11 @@ export function RomanticBackgroundCSS({ theme, liveSkyPhase }: RomanticBackgroun
     >
       {/* Volumetric romantic glow aura behind the tree (pre-feathered radial gradients = silky 60fps!) */}
       <div
-        className="romantic-aura absolute left-1/2 top-[39%] h-[820px] w-[1040px] rounded-full"
+        className="romantic-aura absolute left-1/2 top-[39%] h-[680px] w-[860px] rounded-full"
         style={{ background: palette.auraPrimary }}
       />
       <div
-        className="romantic-aura absolute left-1/2 top-[34%] h-[540px] w-[660px] rounded-full"
+        className="romantic-aura absolute left-1/2 top-[35%] h-[440px] w-[560px] rounded-full"
         style={{
           background: palette.auraSecondary,
           animationDelay: '-4.2s',
@@ -274,12 +274,12 @@ export function RomanticBackgroundCSS({ theme, liveSkyPhase }: RomanticBackgroun
         );
       })}
 
-      {/* Delicate edge vignette to frame the luminous centerpiece */}
+      {/* OLED True Night velvety vignette so luminous gold & rose petals lift off the screen */}
       <div
         className="absolute inset-0"
         style={{
           background:
-            'radial-gradient(ellipse 85% 78% at 50% 44%, rgba(0,0,0,0) 45%, rgba(4, 5, 11, 0.56) 100%)',
+            'radial-gradient(ellipse 78% 72% at 50% 42%, rgba(0,0,0,0) 40%, rgba(1, 1, 4, 0.62) 78%, rgba(0, 0, 0, 0.90) 100%)',
         }}
       />
     </div>

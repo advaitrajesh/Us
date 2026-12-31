@@ -94,9 +94,9 @@ export function WishesDrawer({
     <aside
       role="dialog"
       aria-label="Wish lanterns and sparkles"
-      className="glass-surface starlight-scrollbar animate-slide-up fixed inset-x-3 bottom-3 z-30 flex max-h-[78vh] flex-col rounded-2xl p-5 sm:inset-x-auto sm:bottom-6 sm:left-6 sm:top-[76px] sm:max-h-[calc(100vh-100px)] sm:w-[400px] sm:p-6"
+      className="glass-surface animate-slide-up fixed inset-x-3 bottom-3 z-30 flex max-h-[82dvh] flex-col overflow-hidden rounded-2xl px-5 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] pt-5 sm:inset-x-auto sm:bottom-6 sm:left-6 sm:top-[76px] sm:max-h-[calc(100dvh-100px)] sm:w-[400px] sm:p-6"
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex shrink-0 items-start justify-between gap-3">
         <div>
           <h2 className="font-display text-[32px] font-medium leading-none text-[#fff8ee]">
             Wishes &amp; Sparkles
@@ -116,7 +116,7 @@ export function WishesDrawer({
       </div>
 
       {/* Tabs */}
-      <div className="mt-4 grid grid-cols-2 gap-1.5 rounded-xl border border-[#fff0d4]/10 bg-[#090c19]/50 p-1">
+      <div className="mt-4 grid shrink-0 grid-cols-2 gap-1.5 rounded-xl border border-[#fff0d4]/10 bg-[#090c19]/50 p-1">
         <button
           type="button"
           onClick={() => setTab('lanterns')}
@@ -144,7 +144,7 @@ export function WishesDrawer({
       </div>
 
       {/* Shared sender name selector */}
-      <div className="mt-3.5 flex items-center justify-between gap-2">
+      <div className="mt-3.5 flex shrink-0 items-center justify-between gap-2">
         <span className="text-[11px] tracking-[0.02em] text-[#b9ab98]">From</span>
         <div className="flex items-center gap-1.5">
           {nameChoices.map((n) => (
@@ -217,7 +217,7 @@ export function WishesDrawer({
             </div>
           </form>
 
-          <div className="starlight-scrollbar mt-4 flex-1 divide-y divide-[#fff0d4]/10 overflow-y-auto pr-1">
+          <div className="starlight-scrollbar mt-4 min-h-0 flex-1 divide-y divide-[#fff0d4]/10 overflow-y-auto overscroll-contain pr-1">
             {lanterns.length > 0 ? (
               lanterns.map((item) => (
                 <article key={item.id} className="group py-3">
@@ -323,7 +323,7 @@ export function WishesDrawer({
             </div>
           </form>
 
-          <div className="starlight-scrollbar mt-4 flex-1 divide-y divide-[#fff0d4]/10 overflow-y-auto pr-1">
+          <div className="starlight-scrollbar mt-4 min-h-0 flex-1 divide-y divide-[#fff0d4]/10 overflow-y-auto overscroll-contain pr-1">
             {sparkles.length > 0 ? (
               sparkles.map((item) => (
                 <article key={item.id} className="group py-3">
@@ -369,7 +369,7 @@ export function WishesDrawer({
         </div>
       )}
 
-      <p className="mt-3 border-t border-[#fff0d4]/10 pt-2.5 text-center text-[11px] text-[#b9ab98]">
+      <p className="mt-3 shrink-0 border-t border-[#fff0d4]/10 pt-2.5 text-center text-[11px] text-[#b9ab98]">
         {isCloudSynced
           ? 'Syncing live between Durga & Advait.'
           : 'Saved on this device — sign in under Personalize to sync live.'}

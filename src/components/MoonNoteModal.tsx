@@ -25,7 +25,7 @@ export function MoonNoteModal({ note, partnerFirstName, onClose }: MoonNoteModal
         role="dialog"
         aria-label="Secret moon note"
         onClick={(e) => e.stopPropagation()}
-        className="glass-surface animate-slide-up relative w-full max-w-[440px] overflow-hidden rounded-2xl p-7 text-center sm:p-9"
+        className="glass-surface starlight-scrollbar animate-slide-up relative max-h-[86dvh] w-full max-w-[440px] overflow-y-auto overscroll-contain rounded-2xl p-7 pb-[max(1.75rem,env(safe-area-inset-bottom,0px))] text-center sm:p-9"
       >
         {/* Soft silver moonlight halo */}
         <div

@@ -10,7 +10,19 @@ import type {
   TreeGeometry,
   WishLantern,
 } from '../types';
+import {
+  computeHeartbeatGlow,
+  getAuroraPaletteForEffect,
+  lerpTilt,
+  normalizeDeviceTilt,
+  type TiltOffset,
+} from '../utils/atmosphere';
 import { formatLongDate } from '../utils/dateUtils';
+import {
+  createShootingStarArc,
+  sampleShootingStarPoint,
+  type ShootingStarArc,
+} from '../utils/midnightMagic';
 import { createSeededRandom, evalCubicBezier, findClosestLeaf } from '../utils/treeMath';
 import type { WeatherCondition } from '../utils/weatherSync';
 
@@ -160,81 +172,113 @@ const THEME_CONFIG: Record<
     branchDark: string;
     branchMid: string;
     branchHighlight: string;
+    branchWarmRim: string;
     waterTintTop: string;
     waterTintBottom: string;
     groundGlow: string;
-    moonColor: string;
     canopyInner: string;
+    canopyMid: string;
     canopyOuter: string;
+    leafHeart: string;
+    leafMid: string;
+    leafTip: string;
+    leafBackTint: string;
+    moonColor: string;
     chapterColors: Record<1 | 2 | 3 | 4, string[]>;
     sparkColors: string[];
     constellationColor: string;
     islandTop: string;
     islandEdge: string;
+    waterRippleCore: string;
+    waterRippleBlush: string;
   }
 > = {
   'midnight-rose': {
-    branchDark: '#191224',
-    branchMid: '#37263f',
-    branchHighlight: 'rgba(248, 202, 178, 0.44)',
-    waterTintTop: 'rgba(18, 16, 36, 0.56)',
-    waterTintBottom: 'rgba(5, 6, 14, 0.90)',
-    groundGlow: 'rgba(248, 192, 166, 0.25)',
-    moonColor: '#fff5e2',
-    canopyInner: 'rgba(255, 210, 170, 0.20)',
-    canopyOuter: 'rgba(238, 158, 188, 0.08)',
+    branchDark: '#160f1f',
+    branchMid: '#3a253a',
+    branchHighlight: 'rgba(255, 218, 178, 0.56)',
+    branchWarmRim: 'rgba(255, 212, 148, 0.62)',
+    waterTintTop: 'rgba(18, 13, 30, 0.52)',
+    waterTintBottom: 'rgba(5, 6, 13, 0.94)',
+    groundGlow: 'rgba(255, 198, 152, 0.24)',
+    moonColor: '#fff6e4',
+    canopyInner: 'rgba(255, 224, 158, 0.30)',
+    canopyMid: 'rgba(248, 176, 186, 0.14)',
+    canopyOuter: 'rgba(232, 148, 178, 0.05)',
+    leafHeart: '#ffe9a8',
+    leafMid: '#f6b9c1',
+    leafTip: '#fbedef',
+    leafBackTint: '#8e5a72',
     chapterColors: {
-      1: ['#f5cb82', '#e8af64', '#f7d19c', '#fae3b8'],
-      2: ['#f0a7bc', '#e08ba8', '#f5b8ac', '#f8d2c6'],
-      3: ['#ffeed0', '#f5d29c', '#e6c2ec', '#f7bccd'],
-      4: ['#f7dfad', '#f5b8d0', '#d8d0f7', '#fff2dc'],
+      1: ['#ffe29c', '#f5c478', '#f9d89c', '#fff0ca'],
+      2: ['#f7b8c6', '#eb9eb8', '#f9c2b8', '#fde1df'],
+      3: ['#ffefd2', '#f7cf96', '#f2c4d6', '#fae6e8'],
+      4: ['#fae4b8', '#f6c2d4', '#f8d8de', '#fff5e6'],
     },
-    sparkColors: ['#fff4dc', '#ffd18e', '#ffb8cf', '#e8d4ff'],
-    constellationColor: 'rgba(255, 232, 212, 0.12)',
-    islandTop: '#261d31',
-    islandEdge: '#120e1d',
+    sparkColors: ['#fff6e0', '#ffd48c', '#ffc0d0', '#fde6ea'],
+    constellationColor: 'rgba(255, 238, 220, 0.14)',
+    islandTop: '#24182a',
+    islandEdge: '#0b0914',
+    waterRippleCore: 'rgba(255, 220, 158, 0.14)',
+    waterRippleBlush: 'rgba(244, 176, 192, 0.09)',
   },
   'starlight-gold': {
-    branchDark: '#171219',
-    branchMid: '#3d2c22',
-    branchHighlight: 'rgba(255, 216, 146, 0.48)',
-    waterTintTop: 'rgba(20, 17, 26, 0.56)',
-    waterTintBottom: 'rgba(6, 6, 12, 0.90)',
-    groundGlow: 'rgba(255, 206, 122, 0.26)',
-    moonColor: '#fff8e4',
-    canopyInner: 'rgba(255, 214, 138, 0.22)',
-    canopyOuter: 'rgba(248, 182, 108, 0.08)',
+    branchDark: '#161015',
+    branchMid: '#432d1f',
+    branchHighlight: 'rgba(255, 224, 156, 0.58)',
+    branchWarmRim: 'rgba(255, 206, 118, 0.64)',
+    waterTintTop: 'rgba(20, 15, 22, 0.52)',
+    waterTintBottom: 'rgba(5, 5, 11, 0.94)',
+    groundGlow: 'rgba(255, 208, 124, 0.25)',
+    moonColor: '#fff9e6',
+    canopyInner: 'rgba(255, 224, 144, 0.30)',
+    canopyMid: 'rgba(248, 186, 118, 0.14)',
+    canopyOuter: 'rgba(232, 160, 96, 0.05)',
+    leafHeart: '#ffe89c',
+    leafMid: '#f6c478',
+    leafTip: '#fff5dc',
+    leafBackTint: '#8d643c',
     chapterColors: {
-      1: ['#f7cf78', '#e8ad52', '#f7da9a', '#fbe8bd'],
-      2: ['#f5c268', '#e59d54', '#f7d38c', '#fce4b0'],
-      3: ['#ffefcb', '#f7d188', '#f0ba73', '#fff6e0'],
-      4: ['#f8df96', '#f2bf62', '#fceac2', '#f8dda0'],
+      1: ['#ffe08a', '#f0b65e', '#f9de9f', '#fff0c8'],
+      2: ['#f7c974', '#e8a85c', '#f9d896', '#fdf0cc'],
+      3: ['#fff1ce', '#f8d48c', '#f2bf78', '#fff8e6'],
+      4: ['#fae49f', '#f4c66c', '#fdf0cc', '#fae2aa'],
     },
-    sparkColors: ['#fff8e4', '#ffd884', '#ffc062', '#ffebc2'],
-    constellationColor: 'rgba(255, 238, 198, 0.12)',
-    islandTop: '#261e1c',
-    islandEdge: '#110e12',
+    sparkColors: ['#fff9e6', '#ffda84', '#ffc668', '#fff0cc'],
+    constellationColor: 'rgba(255, 240, 204, 0.14)',
+    islandTop: '#241a18',
+    islandEdge: '#0b090e',
+    waterRippleCore: 'rgba(255, 218, 140, 0.15)',
+    waterRippleBlush: 'rgba(244, 184, 116, 0.08)',
   },
   'aurora-pearl': {
-    branchDark: '#101727',
-    branchMid: '#243a4d',
-    branchHighlight: 'rgba(204, 238, 255, 0.46)',
-    waterTintTop: 'rgba(10, 22, 36, 0.54)',
-    waterTintBottom: 'rgba(5, 9, 18, 0.90)',
-    groundGlow: 'rgba(166, 224, 238, 0.22)',
-    moonColor: '#f4fbff',
-    canopyInner: 'rgba(202, 238, 255, 0.19)',
-    canopyOuter: 'rgba(164, 222, 216, 0.07)',
+    branchDark: '#0e1524',
+    branchMid: '#243c4e',
+    branchHighlight: 'rgba(214, 242, 255, 0.54)',
+    branchWarmRim: 'rgba(222, 244, 252, 0.56)',
+    waterTintTop: 'rgba(10, 20, 34, 0.52)',
+    waterTintBottom: 'rgba(4, 8, 16, 0.94)',
+    groundGlow: 'rgba(182, 228, 242, 0.22)',
+    moonColor: '#f5fcff',
+    canopyInner: 'rgba(214, 244, 255, 0.26)',
+    canopyMid: 'rgba(176, 226, 228, 0.12)',
+    canopyOuter: 'rgba(232, 202, 228, 0.05)',
+    leafHeart: '#fff4e6',
+    leafMid: '#bce8ee',
+    leafTip: '#f8e8f2',
+    leafBackTint: '#4f7a8f',
     chapterColors: {
-      1: ['#b8e8f8', '#98d8e8', '#f5dec9', '#d2f0fa'],
-      2: ['#c2ccfa', '#a8dfd6', '#f5c5d4', '#dce6fa'],
-      3: ['#f0f8ff', '#c2e8fa', '#f7d8cc', '#d4cef8'],
-      4: ['#d2f0fa', '#bceee2', '#f8dce8', '#e8e4fc'],
+      1: ['#c2ecfa', '#a2dce8', '#f8e4d4', '#dbf4fc'],
+      2: ['#cad4fa', '#b0e2da', '#f6cddc', '#e2ecfc'],
+      3: ['#f4fbff', '#c8ecfa', '#f8e0d6', '#dcd6fa'],
+      4: ['#d8f4fc', '#c4f0e6', '#fae2ee', '#ece8fc'],
     },
-    sparkColors: ['#ffffff', '#bceaff', '#c4f0e8', '#ffd8e6'],
-    constellationColor: 'rgba(214, 240, 255, 0.12)',
-    islandTop: '#162436',
-    islandEdge: '#0b1220',
+    sparkColors: ['#ffffff', '#c4eeff', '#caf2ea', '#ffe2ee'],
+    constellationColor: 'rgba(218, 242, 255, 0.14)',
+    islandTop: '#152234',
+    islandEdge: '#080e1a',
+    waterRippleCore: 'rgba(214, 242, 255, 0.13)',
+    waterRippleBlush: 'rgba(238, 206, 226, 0.08)',
   },
 };
 
@@ -255,6 +299,35 @@ function hexToRgbTuple(hex: string): string {
   const clean = hex.replace('#', '');
   const n = parseInt(clean, 16);
   return `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`;
+}
+
+function lerpHex(a: string, b: string, t: number): string {
+  const k = Math.max(0, Math.min(1, t));
+  const na = parseInt(a.replace('#', ''), 16);
+  const nb = parseInt(b.replace('#', ''), 16);
+  const r = Math.round(((na >> 16) & 255) + (((nb >> 16) & 255) - ((na >> 16) & 255)) * k);
+  const g = Math.round(((na >> 8) & 255) + (((nb >> 8) & 255) - ((na >> 8) & 255)) * k);
+  const bl = Math.round((na & 255) + ((nb & 255) - (na & 255)) * k);
+  return `#${((1 << 24) | (r << 16) | (g << 8) | bl).toString(16).slice(1)}`;
+}
+
+/**
+ * Computes an OLED-friendly canopy leaf hue fading smoothly from warm champagne-gold
+ * at the heart -> soft rose-blush mid -> luminous rose-ivory tips.
+ */
+function getHarmonizedLeafColor(
+  cfg: (typeof THEME_CONFIG)['midnight-rose'],
+  radialT: number,
+  seed: number,
+  isBack: boolean
+): string {
+  const jitter = (seed - 0.5) * 0.18;
+  const t = Math.max(0, Math.min(1, radialT + jitter));
+  const base =
+    t < 0.52
+      ? lerpHex(cfg.leafHeart, cfg.leafMid, t / 0.52)
+      : lerpHex(cfg.leafMid, cfg.leafTip, (t - 0.52) / 0.48);
+  return isBack ? lerpHex(base, cfg.leafBackTint, 0.36) : base;
 }
 
 function createGlowSprite(colorRgb: string): HTMLCanvasElement {
@@ -355,20 +428,29 @@ function drawTaperedBranch(
   offsetY: number,
   size: number,
   isMirror = false,
-  horizonY = 0
+  horizonY = 0,
+  canopyCenterX = 0,
+  depth = 1
 ) {
-  const steps = 20;
-  const center: Array<{ x: number; y: number; w: number }> = [];
+  const steps = 22;
+  const center: Array<{ x: number; y: number; w: number; t: number }> = [];
+  const seed = Math.sin(p0.x * 91.7 + p3.y * 47.3) * 1.3;
   for (let i = 0; i <= steps; i += 1) {
     const t = (i / steps) * progress;
     const pt = evalCubicBezier(p0, p1, p2, p3, t);
     const py = offsetY + pt.y * size;
-    // Slight graceful trunk flare right at base
-    const flare = !isMirror && startW > 0.025 && t < 0.22 ? Math.pow(1 - t / 0.22, 2) * startW * 0.42 : 0;
+    // Gentle organic hand-painted bark sway so limbs never look rigid
+    const sway = Math.sin(t * Math.PI * 1.85 + seed) * Math.sin(t * Math.PI) * (depth === 0 ? 0.0065 : 0.0042) * size;
+    // Graceful sweeping trunk flare right into the misty shore
+    const flare =
+      !isMirror && startW > 0.022 && t < 0.26
+        ? Math.pow(1 - t / 0.26, 2.1) * startW * 0.62
+        : 0;
     center.push({
-      x: offsetX + pt.x * size,
-      y: isMirror ? horizonY + (horizonY - py) * 0.62 : py,
-      w: (startW + (endW - startW) * Math.pow(t, 0.85) + flare) * size * 0.5,
+      x: offsetX + pt.x * size + sway,
+      y: isMirror ? horizonY + (horizonY - py) * 0.56 : py,
+      w: (startW + (endW - startW) * Math.pow(t, 0.82) + flare) * size * 0.5,
+      t,
     });
   }
 
@@ -398,8 +480,9 @@ function drawTaperedBranch(
 
   if (isMirror) {
     const g = ctx.createLinearGradient(0, horizonY, 0, horizonY + size * 0.16);
-    g.addColorStop(0, 'rgba(32, 24, 46, 0.42)');
-    g.addColorStop(1, 'rgba(32, 24, 46, 0)');
+    g.addColorStop(0, 'rgba(38, 24, 48, 0.36)');
+    g.addColorStop(0.55, 'rgba(28, 18, 38, 0.16)');
+    g.addColorStop(1, 'rgba(28, 18, 38, 0)');
     ctx.fillStyle = g;
     ctx.fill();
     return;
@@ -409,21 +492,49 @@ function drawTaperedBranch(
   const last = center[center.length - 1];
   const grad = ctx.createLinearGradient(first.x, first.y, last.x, last.y);
   grad.addColorStop(0, cfg.branchDark);
-  grad.addColorStop(0.55, cfg.branchMid);
+  grad.addColorStop(0.48, cfg.branchMid);
+  grad.addColorStop(0.84, lerpHex(cfg.branchMid, cfg.leafHeart, 0.14));
   grad.addColorStop(1, cfg.branchDark);
   ctx.fillStyle = grad;
   ctx.fill();
 
-  // Soft moonlight rim stroke along the moon-facing right edge only
+  // Warm golden canopy bounce rim-light along the edge facing the luminous canopy heart
+  const midPt = center[Math.floor(center.length / 2)];
+  const midLeft = left[Math.floor(left.length / 2)];
+  const midRight = right[Math.floor(right.length / 2)];
+  const canopyFacingEdge =
+    Math.abs(midLeft.x - canopyCenterX) < Math.abs(midRight.x - canopyCenterX) ? left : right;
+  const moonFacingEdge = canopyFacingEdge === left ? right : left;
+
+  const isRoot = depth === 2;
+  const warmGrad = ctx.createLinearGradient(first.x, first.y, last.x, last.y);
+  warmGrad.addColorStop(0, isRoot ? 'rgba(255, 212, 160, 0.24)' : 'rgba(255, 206, 148, 0.08)');
+  warmGrad.addColorStop(0.45, isRoot ? 'rgba(255, 212, 160, 0.14)' : cfg.branchWarmRim);
+  warmGrad.addColorStop(1, isRoot ? 'rgba(255, 212, 160, 0)' : cfg.branchHighlight);
+
   ctx.beginPath();
-  ctx.moveTo(right[0].x, right[0].y);
-  for (let i = 1; i < right.length; i += 1) {
-    ctx.lineTo(right[i].x, right[i].y);
+  ctx.moveTo(canopyFacingEdge[0].x, canopyFacingEdge[0].y);
+  for (let i = 1; i < canopyFacingEdge.length; i += 1) {
+    ctx.lineTo(canopyFacingEdge[i].x, canopyFacingEdge[i].y);
   }
-  ctx.strokeStyle = cfg.branchHighlight;
-  ctx.lineWidth = Math.max(0.55, Math.min(1.5, startW * size * 0.08));
+  ctx.strokeStyle = warmGrad;
+  ctx.lineWidth = Math.max(0.55, Math.min(isRoot ? 1.15 : 2.1, startW * size * (isRoot ? 0.065 : 0.11)));
   ctx.lineCap = 'round';
   ctx.stroke();
+
+  // Delicate secondary moonlight glint along the opposite side of trunk & primary limbs
+  if (depth <= 1 && Math.abs(midPt.x - canopyCenterX) >= 0) {
+    ctx.beginPath();
+    ctx.moveTo(moonFacingEdge[0].x, moonFacingEdge[0].y);
+    for (let i = 1; i < moonFacingEdge.length; i += 1) {
+      ctx.lineTo(moonFacingEdge[i].x, moonFacingEdge[i].y);
+    }
+    ctx.strokeStyle = cfg.branchHighlight;
+    ctx.globalAlpha = 0.52;
+    ctx.lineWidth = Math.max(0.5, Math.min(1.25, startW * size * 0.065));
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
 }
 
 /**
@@ -538,11 +649,16 @@ export function TwinklingTreeCanvas({
   const hoveredLanternIdRef = useRef<string | null>(null);
   const hoveredEggRef = useRef<'heart' | 'initial' | null>(null);
   const stageRef = useRef({ offsetX: 0, offsetY: 0, size: 760, width: 1440, height: 900, dpr: 1 });
+  const tiltTargetRef = useRef<TiltOffset>({ x: 0, y: 0 });
+  const tiltCurrentRef = useRef<TiltOffset>({ x: 0, y: 0 });
   const trailRef = useRef<TrailSpark[]>([]);
   const ripplesRef = useRef<Ripple[]>([]);
   const rocketsRef = useRef<FireworkRocket[]>([]);
   const lakeFlashesRef = useRef<FireworkLakeFlash[]>([]);
   const floatingLanternsRef = useRef<FloatingLantern[]>([]);
+  const activeShootingArcsRef = useRef<Array<{ arc: ShootingStarArc; life: number }>>([]);
+  const lastWaterRippleTsRef = useRef(0);
+  const lastSkyTapTsRef = useRef(0);
   const forcedShootRef = useRef<ShootingStar | null>(null);
   const lastBurstRef = useRef(burstTrigger);
   const lastLanternLaunchRef = useRef(lanternLaunchTrigger);
@@ -896,123 +1012,248 @@ export function TwinklingTreeCanvas({
         staticCtx.stroke();
       }
 
-      // 3. Twilight mirror lake
+      const canopyCenterX = offsetX + geom.canopyCenter.x * size;
+      const canopyCenterY = offsetY + geom.canopyCenter.y * size;
+      const cx = offsetX + size * 0.5;
+
+      // Compute radial normalization so leaves transition champagne-gold -> rose-blush -> warm ivory
+      let maxLeafDist = 0.01;
+      for (let i = 0; i < geom.leaves.length; i += 1) {
+        const l = geom.leaves[i];
+        const d = Math.hypot(l.x - geom.canopyCenter.x, (l.y - geom.canopyCenter.y) * 1.15);
+        if (d > maxLeafDist) maxLeafDist = d;
+      }
+
+      // 3. OLED True Night mirror lake with truer rose-gold canopy reflection
       const waterGrad = staticCtx.createLinearGradient(0, horizonY - 2, 0, height);
       waterGrad.addColorStop(0, cfg.waterTintTop);
-      waterGrad.addColorStop(0.35, cfg.waterTintBottom);
-      waterGrad.addColorStop(1, 'rgba(4, 5, 11, 0.94)');
+      waterGrad.addColorStop(0.28, cfg.waterTintBottom);
+      waterGrad.addColorStop(0.76, 'rgba(1, 1, 4, 0.98)');
+      waterGrad.addColorStop(1, 'rgba(0, 0, 0, 1)');
       staticCtx.fillStyle = waterGrad;
       staticCtx.fillRect(0, horizonY - 1, width, height - horizonY + 2);
 
+      // Soft wide rose-blush outer canopy glow reflected on the lake
+      const outerReflect = staticCtx.createRadialGradient(
+        cx,
+        horizonY + (height - horizonY) * 0.22,
+        size * 0.03,
+        cx,
+        horizonY + (height - horizonY) * 0.36,
+        size * 0.48
+      );
+      outerReflect.addColorStop(0, cfg.canopyMid);
+      outerReflect.addColorStop(0.55, cfg.canopyOuter);
+      outerReflect.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      staticCtx.fillStyle = outerReflect;
+      staticCtx.fillRect(0, horizonY, width, height - horizonY);
+
+      // Warm champagne-gold heart reflection concentrated beneath the trunk
       const poolGlow = staticCtx.createRadialGradient(
-        offsetX + size * 0.5,
-        horizonY + (height - horizonY) * 0.28,
-        size * 0.02,
-        offsetX + size * 0.5,
-        horizonY + (height - horizonY) * 0.42,
-        size * 0.44
+        cx,
+        horizonY + (height - horizonY) * 0.14,
+        size * 0.01,
+        cx,
+        horizonY + (height - horizonY) * 0.26,
+        size * 0.24
       );
       poolGlow.addColorStop(0, cfg.groundGlow);
-      poolGlow.addColorStop(0.55, 'rgba(255, 206, 180, 0.06)');
+      poolGlow.addColorStop(0.5, 'rgba(255, 206, 168, 0.08)');
       poolGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
       staticCtx.fillStyle = poolGlow;
       staticCtx.fillRect(0, horizonY, width, height - horizonY);
 
-      // Soft reflected canopy lights mirrored on the lake surface
+      // Mirrored softly undulating canopy light ribbons matching each leaf's harmonized rose-gold hue
       staticCtx.save();
       staticCtx.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < maxLeaves; i += 3) {
+      for (let i = 0; i < maxLeaves; i += 2) {
         const leaf = geom.leaves[i];
         const py = offsetY + leaf.y * size;
-        const mirrorY = horizonY + (horizonY - py) * 0.36;
-        if (mirrorY > height || mirrorY < horizonY + 2) continue;
-        const mx = offsetX + leaf.x * size;
-        const palette = cfg.chapterColors[leaf.chapter];
-        const distFade = Math.max(0.05, 1 - (mirrorY - horizonY) / Math.max(80, height - horizonY));
-        staticCtx.globalAlpha = 0.075 * distFade;
-        staticCtx.fillStyle = palette[i % palette.length];
-        staticCtx.fillRect(mx - 10, mirrorY, 20, 1.4);
+        const mirrorY = horizonY + (horizonY - py) * 0.34;
+        if (mirrorY > height || mirrorY < horizonY + 3) continue;
+        const waveShift = Math.sin(mirrorY * 0.16 + i * 0.37) * 5;
+        const mx = offsetX + leaf.x * size + waveShift;
+        const radialT = Math.min(1, Math.hypot(leaf.x - geom.canopyCenter.x, (leaf.y - geom.canopyCenter.y) * 1.15) / maxLeafDist);
+        const hue = getHarmonizedLeafColor(cfg, radialT, ((i * 73) % 100) / 100, false);
+        const distFade = Math.max(0.04, 1 - (mirrorY - horizonY) / Math.max(90, height - horizonY));
+        staticCtx.globalAlpha = (0.055 + (1 - radialT) * 0.055) * distFade;
+        staticCtx.fillStyle = hue;
+        const rw = 14 + (1 - radialT) * 20;
+        staticCtx.fillRect(mx - rw * 0.5, mirrorY, rw, 1.35);
       }
       staticCtx.restore();
 
-      // 4. Organic softly curved enchanted meadow ridge grounding the roots
-      const cx = offsetX + size * 0.5;
-      const hillW = size * 0.29;
-      const hillGrad = staticCtx.createLinearGradient(cx, horizonY - size * 0.024, cx, horizonY + 18);
-      hillGrad.addColorStop(0, cfg.islandTop);
-      hillGrad.addColorStop(0.75, cfg.islandEdge);
-      hillGrad.addColorStop(1, 'rgba(8, 8, 16, 0)');
-      staticCtx.fillStyle = hillGrad;
-      staticCtx.beginPath();
-      staticCtx.moveTo(cx - hillW, horizonY + 6);
-      staticCtx.bezierCurveTo(
-        cx - hillW * 0.58,
-        horizonY - size * 0.018,
-        cx - hillW * 0.18,
-        horizonY - size * 0.022,
+      // 4. Feathered misty shoreline (replaces sharp oval mound so roots dissolve into twilight mist!)
+      const mistW = size * 0.36;
+      const bankMist = staticCtx.createRadialGradient(
         cx,
-        horizonY - size * 0.016
+        horizonY + 2,
+        size * 0.02,
+        cx,
+        horizonY + 2,
+        mistW
       );
-      staticCtx.bezierCurveTo(
-        cx + hillW * 0.22,
-        horizonY - size * 0.024,
-        cx + hillW * 0.62,
-        horizonY - size * 0.015,
-        cx + hillW,
-        horizonY + 6
-      );
-      staticCtx.lineTo(cx + hillW, horizonY + 16);
-      staticCtx.lineTo(cx - hillW, horizonY + 16);
-      staticCtx.closePath();
+      bankMist.addColorStop(0, cfg.islandTop);
+      bankMist.addColorStop(0.42, 'rgba(28, 18, 36, 0.52)');
+      bankMist.addColorStop(0.75, 'rgba(18, 12, 28, 0.18)');
+      bankMist.addColorStop(1, 'rgba(10, 8, 18, 0)');
+      staticCtx.save();
+      staticCtx.translate(cx, horizonY + 2);
+      staticCtx.scale(1, 0.16);
+      staticCtx.fillStyle = bankMist;
+      staticCtx.beginPath();
+      staticCtx.arc(0, 0, mistW, 0, Math.PI * 2);
       staticCtx.fill();
+      staticCtx.restore();
 
-      // Delicate glowing shore waterline sheen
-      const bankRim = staticCtx.createLinearGradient(cx - hillW * 1.1, horizonY, cx + hillW * 1.1, horizonY);
+      // Soft warm golden haze skimming across the misty water edge beneath the canopy
+      const shoreHaze = staticCtx.createRadialGradient(cx, horizonY, 6, cx, horizonY, size * 0.25);
+      shoreHaze.addColorStop(0, 'rgba(255, 224, 180, 0.18)');
+      shoreHaze.addColorStop(0.48, 'rgba(244, 186, 198, 0.06)');
+      shoreHaze.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      staticCtx.save();
+      staticCtx.translate(cx, horizonY);
+      staticCtx.scale(1, 0.14);
+      staticCtx.fillStyle = shoreHaze;
+      staticCtx.beginPath();
+      staticCtx.arc(0, 0, size * 0.25, 0, Math.PI * 2);
+      staticCtx.fill();
+      staticCtx.restore();
+
+      // Delicate waterline whisper right below the roots
+      const bankRim = staticCtx.createLinearGradient(cx - mistW * 0.92, horizonY, cx + mistW * 0.92, horizonY);
       bankRim.addColorStop(0, 'rgba(255, 224, 186, 0)');
-      bankRim.addColorStop(0.5, 'rgba(255, 228, 194, 0.28)');
+      bankRim.addColorStop(0.5, 'rgba(255, 226, 188, 0.24)');
       bankRim.addColorStop(1, 'rgba(255, 224, 186, 0)');
       staticCtx.fillStyle = bankRim;
-      staticCtx.fillRect(cx - hillW * 1.1, horizonY + 1, hillW * 2.2, 1.4);
+      staticCtx.fillRect(cx - mistW * 0.92, horizonY + 1, mistW * 1.84, 1.1);
 
-      // Tiny fallen-starlight flowers resting on the mossy shore
+      // Tiny fallen-starlight blossom specks resting softly along the misty shore
       for (let i = 0; i < meadowSpecks.length; i += 1) {
         const ms = meadowSpecks[i];
-        const fx = cx + ms.dx * size;
-        const fy = horizonY + ms.dy * size;
+        const fx = cx + ms.dx * size * 0.92;
+        const fy = horizonY + ms.dy * size * 0.72;
         const color = cfg.sparkColors[ms.colorIdx];
         const sp = getSprite(color);
-        const hr = ms.r * 5;
-        staticCtx.globalAlpha = 0.28;
+        const hr = ms.r * 4.6;
+        staticCtx.globalAlpha = 0.22;
         staticCtx.drawImage(sp, fx - hr, fy - hr, hr * 2, hr * 2);
-        staticCtx.globalAlpha = 0.72;
+        staticCtx.globalAlpha = 0.62;
         staticCtx.fillStyle = color;
         staticCtx.beginPath();
-        staticCtx.arc(fx, fy, ms.r * 0.7, 0, Math.PI * 2);
+        staticCtx.arc(fx, fy, ms.r * 0.62, 0, Math.PI * 2);
         staticCtx.fill();
       }
       staticCtx.globalAlpha = 1;
 
-      // 5. Canopy inner volumetric bloom
+      // 5. Layered volumetric inner-canopy glow (warm champagne core -> soft rose-blush halo -> dusk fade)
       if (maxLeaves > 0) {
-        const canopyGlowR = size * (0.29 + 0.14 * Math.min(1, growthFraction));
-        const cg = staticCtx.createRadialGradient(
-          offsetX + geom.canopyCenter.x * size,
-          offsetY + geom.canopyCenter.y * size,
+        const gScale = Math.min(1, growthFraction);
+        const wideR = size * (0.31 + 0.16 * gScale);
+        const outerCg = staticCtx.createRadialGradient(
+          canopyCenterX,
+          canopyCenterY,
           size * 0.02,
-          offsetX + geom.canopyCenter.x * size,
-          offsetY + geom.canopyCenter.y * size,
-          canopyGlowR
+          canopyCenterX,
+          canopyCenterY,
+          wideR
         );
-        cg.addColorStop(0, cfg.canopyInner);
-        cg.addColorStop(0.52, cfg.canopyOuter);
-        cg.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        staticCtx.fillStyle = cg;
+        outerCg.addColorStop(0, cfg.canopyInner);
+        outerCg.addColorStop(0.42, cfg.canopyMid);
+        outerCg.addColorStop(0.76, cfg.canopyOuter);
+        outerCg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        staticCtx.fillStyle = outerCg;
         staticCtx.beginPath();
-        staticCtx.arc(offsetX + geom.canopyCenter.x * size, offsetY + geom.canopyCenter.y * size, canopyGlowR, 0, Math.PI * 2);
+        staticCtx.arc(canopyCenterX, canopyCenterY, wideR, 0, Math.PI * 2);
+        staticCtx.fill();
+
+        // Focused warm champagne heart behind the inner leaves for Ghibli/Shinkai depth
+        const coreR = size * (0.14 + 0.08 * gScale);
+        const coreCg = staticCtx.createRadialGradient(
+          canopyCenterX,
+          canopyCenterY + size * 0.015,
+          0,
+          canopyCenterX,
+          canopyCenterY + size * 0.015,
+          coreR
+        );
+        coreCg.addColorStop(0, cfg.canopyInner);
+        coreCg.addColorStop(0.55, cfg.canopyMid);
+        coreCg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        staticCtx.fillStyle = coreCg;
+        staticCtx.beginPath();
+        staticCtx.arc(canopyCenterX, canopyCenterY + size * 0.015, coreR, 0, Math.PI * 2);
         staticCtx.fill();
       }
 
-      // 6. Mirrored trunk & seamless tapered painted branches!
+      // 6. Back-depth canopy leaf layer (softer, slightly recessed petals behind branches for 3D depth!)
+      const baseUnit = Math.max(2.5, Math.min(4.8, size * 0.0058));
+      const leafRng = createSeededRandom(20261229);
+      const isBackLeaf = new Uint8Array(maxLeaves);
+      const leafRadialT = new Float32Array(maxLeaves);
+      const leafColorSeed = new Float32Array(maxLeaves);
+
+      for (let i = 0; i < maxLeaves; i += 1) {
+        const leaf = geom.leaves[i];
+        const d = Math.hypot(leaf.x - geom.canopyCenter.x, (leaf.y - geom.canopyCenter.y) * 1.15);
+        const rt = Math.min(1, d / maxLeafDist);
+        leafRadialT[i] = rt;
+        leafColorSeed[i] = leafRng();
+        const mem = curMemories[leaf.dayNumber];
+        const isToday = leaf.dayNumber === geom.leaves.length;
+        // Never push Today or pinned memory leaves into the recessed back layer
+        isBackLeaf[i] = !isToday && !mem?.pinned && (leafColorSeed[i] < 0.42 || (rt < 0.36 && i % 3 === 0)) ? 1 : 0;
+      }
+
+      // Quantize radial glow sprite colors to 5 smooth stops so mobile GPU/memory stays lean
+      const getGlowSpriteForT = (radialT: number, memGlow?: string) => {
+        if (memGlow) return getSprite(MEMORY_GLOW_COLOR[memGlow] || cfg.leafHeart);
+        const step = Math.round(Math.max(0, Math.min(1, radialT)) * 4) / 4;
+        return getSprite(getHarmonizedLeafColor(cfg, step, 0.5, false));
+      };
+
+      // Back canopy soft glow + dimmed translucent petals
+      staticCtx.save();
+      staticCtx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < maxLeaves; i += 1) {
+        if (!isBackLeaf[i]) continue;
+        const leaf = geom.leaves[i];
+        const lx = offsetX + leaf.x * size;
+        const ly = offsetY + leaf.y * size;
+        const mem = curMemories[leaf.dayNumber];
+        const sp = getGlowSpriteForT(leafRadialT[i], mem?.glow);
+        const haloR = baseUnit * 3.4 * leaf.size;
+        staticCtx.globalAlpha = 0.085;
+        staticCtx.drawImage(sp, lx - haloR, ly - haloR, haloR * 2, haloR * 2);
+      }
+      staticCtx.restore();
+
+      for (let i = 0; i < maxLeaves; i += 1) {
+        if (!isBackLeaf[i]) continue;
+        const leaf = geom.leaves[i];
+        const lx = offsetX + leaf.x * size;
+        const ly = offsetY + leaf.y * size;
+        const mem = curMemories[leaf.dayNumber];
+        const color = mem
+          ? MEMORY_GLOW_COLOR[mem.glow] || cfg.leafHeart
+          : getHarmonizedLeafColor(cfg, leafRadialT[i], leafColorSeed[i], true);
+        const leafLen = baseUnit * 1.85 * leaf.size;
+        const leafWid = leafLen * 0.62;
+        const cos = Math.cos(leaf.angle);
+        const sin = Math.sin(leaf.angle);
+
+        staticCtx.globalAlpha = 0.50;
+        staticCtx.fillStyle = color;
+        staticCtx.beginPath();
+        staticCtx.moveTo(lx + sin * leafLen, ly - cos * leafLen);
+        staticCtx.quadraticCurveTo(lx + cos * leafWid, ly + sin * leafWid, lx - sin * leafLen * 0.85, ly + cos * leafLen * 0.85);
+        staticCtx.quadraticCurveTo(lx - cos * leafWid, ly - sin * leafWid, lx + sin * leafLen, ly - cos * leafLen);
+        staticCtx.closePath();
+        staticCtx.fill();
+      }
+      staticCtx.globalAlpha = 1;
+
+      // 7. Mirrored trunk, splayed organic roots, seamless rim-lit branches & delicate reaching twigs!
       const mirrorTrunk = geom.branches[0];
       if (mirrorTrunk) {
         drawTaperedBranch(
@@ -1029,10 +1270,64 @@ export function TwinklingTreeCanvas({
           offsetY,
           size,
           true,
-          horizonY
+          horizonY,
+          canopyCenterX,
+          0
         );
       }
 
+      // Graceful curved surface roots fanning naturally into the misty shoreline
+      const rootBase = geom.trunkBase;
+      const rootSpecs: Array<{ dx1: number; dx2: number; dx3: number; dy: number; w: number }> = [
+        { dx1: -0.022, dx2: -0.068, dx3: -0.105, dy: 0.012, w: 0.018 },
+        { dx1: -0.012, dx2: -0.036, dx3: -0.058, dy: 0.018, w: 0.013 },
+        { dx1: 0.014, dx2: 0.042, dx3: 0.068, dy: 0.016, w: 0.014 },
+        { dx1: 0.026, dx2: 0.072, dx3: 0.112, dy: 0.011, w: 0.017 },
+      ];
+      for (const rs of rootSpecs) {
+        drawTaperedBranch(
+          staticCtx,
+          { x: rootBase.x + rs.dx1 * 0.25, y: rootBase.y - 0.014 },
+          { x: rootBase.x + rs.dx1, y: rootBase.y - 0.002 },
+          { x: rootBase.x + rs.dx2, y: rootBase.y + rs.dy * 0.55 },
+          { x: rootBase.x + rs.dx3, y: rootBase.y + rs.dy },
+          rs.w,
+          0.002,
+          1,
+          cfg,
+          offsetX,
+          offsetY,
+          size,
+          false,
+          horizonY,
+          canopyCenterX,
+          2
+        );
+      }
+
+      // Soft foreground shoreline mist feathering right over the root tips so they settle naturally into the horizon
+      const rootVeilW = size * 0.24;
+      const rootVeil = staticCtx.createRadialGradient(
+        cx,
+        horizonY + 8,
+        size * 0.015,
+        cx,
+        horizonY + 8,
+        rootVeilW
+      );
+      rootVeil.addColorStop(0, 'rgba(18, 13, 28, 0.72)');
+      rootVeil.addColorStop(0.45, 'rgba(16, 12, 26, 0.34)');
+      rootVeil.addColorStop(1, 'rgba(10, 8, 18, 0)');
+      staticCtx.save();
+      staticCtx.translate(cx, horizonY + 8);
+      staticCtx.scale(1, 0.14);
+      staticCtx.fillStyle = rootVeil;
+      staticCtx.beginPath();
+      staticCtx.arc(0, 0, rootVeilW, 0, Math.PI * 2);
+      staticCtx.fill();
+      staticCtx.restore();
+
+      const twigRng = createSeededRandom(440921);
       for (let i = 0; i < geom.branches.length; i += 1) {
         const br = geom.branches[i];
         const branchProgress = br.depth === 0 ? 1 : Math.min(1, Math.max(0, (maxLeaves - br.unlockDay + 45) / 85));
@@ -1049,45 +1344,83 @@ export function TwinklingTreeCanvas({
           cfg,
           offsetX,
           offsetY,
-          size
+          size,
+          false,
+          horizonY,
+          canopyCenterX,
+          br.depth
         );
+
+        // Delicate secondary reaching twigs emerging organically from outer branches
+        if (br.depth >= 1 && branchProgress > 0.72) {
+          const twigCount = br.depth === 1 ? 2 : 1;
+          for (let tw = 0; tw < twigCount; tw += 1) {
+            const attachT = (0.48 + tw * 0.26 + twigRng() * 0.14) * branchProgress;
+            const origin = evalCubicBezier(br.p0, br.p1, br.p2, br.p3, attachT);
+            const dir = twigRng() > 0.5 ? 1 : -1;
+            const reach = 0.024 + twigRng() * 0.028;
+            const lift = 0.020 + twigRng() * 0.026;
+            const tipX = origin.x + dir * reach;
+            const tipY = origin.y - lift;
+            drawTaperedBranch(
+              staticCtx,
+              origin,
+              { x: origin.x + dir * reach * 0.42, y: origin.y - lift * 0.25 },
+              { x: origin.x + dir * reach * 0.75, y: origin.y - lift * 0.85 },
+              { x: tipX, y: tipY },
+              Math.max(0.0022, br.endWidth * 0.58),
+              0.0007,
+              1,
+              cfg,
+              offsetX,
+              offsetY,
+              size,
+              false,
+              horizonY,
+              canopyCenterX,
+              3
+            );
+          }
+        }
       }
 
-      // 7. Restrained soft additive glow dots behind EVERY daily leaf (keeps gold & rose hue rich!)
-      const baseUnit = Math.max(2.5, Math.min(4.8, size * 0.0058));
+      // 8. Foreground additive glow dots behind crisp front-layer leaves
       staticCtx.save();
       staticCtx.globalCompositeOperation = 'lighter';
       for (let i = 0; i < maxLeaves; i += 1) {
+        if (isBackLeaf[i]) continue;
         const leaf = geom.leaves[i];
         const lx = offsetX + leaf.x * size;
         const ly = offsetY + leaf.y * size;
         const mem = curMemories[leaf.dayNumber];
         const isToday = leaf.dayNumber === geom.leaves.length;
-        const palette = cfg.chapterColors[leaf.chapter];
-        const color = mem ? MEMORY_GLOW_COLOR[mem.glow] || palette[0] : isToday ? '#ffefc2' : palette[i % palette.length];
-        const sp = getSprite(color);
-        const haloR = baseUnit * 3.1 * leaf.size * (isToday ? 1.9 : mem?.pinned ? 1.45 : 1.0);
-        staticCtx.globalAlpha = isToday ? 0.40 : mem?.pinned ? 0.24 : 0.14;
+        const sp = isToday ? getSprite('#fff2c8') : getGlowSpriteForT(leafRadialT[i], mem?.glow);
+        const haloR = baseUnit * 3.15 * leaf.size * (isToday ? 2.0 : mem?.pinned ? 1.5 : 1.0);
+        staticCtx.globalAlpha = isToday ? 0.44 : mem?.pinned ? 0.26 : 0.145;
         staticCtx.drawImage(sp, lx - haloR, ly - haloR, haloR * 2, haloR * 2);
       }
       staticCtx.restore();
 
-      // 8. Crisp sculpted teardrop leaves for EVERY single day!
+      // 9. Crisp foreground sculpted teardrop leaves with champagne-to-rose-ivory harmony
       for (let i = 0; i < maxLeaves; i += 1) {
+        if (isBackLeaf[i]) continue;
         const leaf = geom.leaves[i];
         const lx = offsetX + leaf.x * size;
         const ly = offsetY + leaf.y * size;
         const mem = curMemories[leaf.dayNumber];
         const isToday = leaf.dayNumber === geom.leaves.length;
-        const palette = cfg.chapterColors[leaf.chapter];
-        const color = mem ? MEMORY_GLOW_COLOR[mem.glow] || palette[0] : isToday ? '#fff8e2' : palette[i % palette.length];
+        const color = mem
+          ? MEMORY_GLOW_COLOR[mem.glow] || cfg.leafHeart
+          : isToday
+            ? '#fff9e6'
+            : getHarmonizedLeafColor(cfg, leafRadialT[i], leafColorSeed[i], false);
 
-        const leafLen = baseUnit * 1.58 * leaf.size * (isToday ? 1.32 : mem?.pinned ? 1.16 : 1);
+        const leafLen = baseUnit * 1.56 * leaf.size * (isToday ? 1.34 : mem?.pinned ? 1.18 : 1);
         const leafWid = leafLen * 0.56;
         const cos = Math.cos(leaf.angle);
         const sin = Math.sin(leaf.angle);
 
-        staticCtx.globalAlpha = isToday ? 0.98 : 0.84;
+        staticCtx.globalAlpha = isToday ? 0.98 : 0.88;
         staticCtx.fillStyle = color;
         staticCtx.beginPath();
         staticCtx.moveTo(lx + sin * leafLen, ly - cos * leafLen);
@@ -1098,9 +1431,9 @@ export function TwinklingTreeCanvas({
 
         // Crisp circular dewdrop highlight core
         staticCtx.fillStyle = '#fffdf8';
-        staticCtx.globalAlpha = isToday ? 0.95 : 0.62;
+        staticCtx.globalAlpha = isToday ? 0.96 : 0.68;
         staticCtx.beginPath();
-        staticCtx.arc(lx, ly - leafLen * 0.08, Math.max(0.75, leafLen * 0.20), 0, Math.PI * 2);
+        staticCtx.arc(lx, ly - leafLen * 0.08, Math.max(0.75, leafLen * 0.21), 0, Math.PI * 2);
         staticCtx.fill();
       }
 
@@ -1159,6 +1492,70 @@ export function TwinklingTreeCanvas({
       });
     };
 
+    const spawnWaterRippleAt = (sx: number, sy: number, strong = false) => {
+      const cfg = THEME_CONFIG[stateRef.current.theme];
+      const rings = strong ? 3 : 1;
+      for (let r = 0; r < rings; r += 1) {
+        ripplesRef.current.push({
+          x: sx + (Math.random() - 0.5) * 4,
+          y: sy,
+          radius: 4 + r * 8,
+          maxRadius: (strong ? 72 : 44) + r * 28 + Math.random() * 14,
+          alpha: (strong ? 0.52 : 0.34) - r * 0.11,
+          color: r % 2 === 0 ? '#fff4d6' : cfg.sparkColors[1] ?? '#f8cddc',
+        });
+      }
+      if (ripplesRef.current.length > 36) {
+        ripplesRef.current.splice(0, ripplesRef.current.length - 36);
+      }
+      const dropletCount = strong ? 10 : 2;
+      for (let d = 0; d < dropletCount; d += 1) {
+        trailRef.current.push({
+          x: sx + (Math.random() - 0.5) * (strong ? 26 : 12),
+          y: sy,
+          vx: (Math.random() - 0.5) * (strong ? 1.15 : 0.45),
+          vy: -0.7 - Math.random() * (strong ? 1.65 : 0.8),
+          size: 2 + Math.random() * (strong ? 4.2 : 2.6),
+          life: 0,
+          maxLife: 0.65 + Math.random() * 0.65,
+          color: d % 2 === 0 ? '#fff5da' : cfg.sparkColors[0],
+          diamond: true,
+        });
+      }
+    };
+
+    const spawnShootingArcAt = (sx: number, sy: number) => {
+      const { width: sw, height: sh } = stageRef.current;
+      const cfg = THEME_CONFIG[stateRef.current.theme];
+      const arc = createShootingStarArc(
+        sx,
+        sy,
+        sw,
+        sh,
+        cfg.sparkColors[0] ?? '#ffe8bc',
+        Math.random() > 0.5 ? 1 : -1
+      );
+      activeShootingArcsRef.current.push({ arc, life: 0 });
+      if (activeShootingArcsRef.current.length > 4) {
+        activeShootingArcsRef.current.shift();
+      }
+      for (let s = 0; s < 10; s += 1) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 0.45 + Math.random() * 1.4;
+        trailRef.current.push({
+          x: sx,
+          y: sy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          size: 2.2 + Math.random() * 4,
+          life: 0,
+          maxLife: 0.55 + Math.random() * 0.45,
+          color: s % 2 === 0 ? '#fffaf0' : '#ffcadb',
+          diamond: true,
+        });
+      }
+    };
+
     let rafId = 0;
     let lastTs = performance.now();
     let elapsed = 0;
@@ -1198,15 +1595,70 @@ export function TwinklingTreeCanvas({
         rebuildStaticLayer(geom, curTheme, maxLeaves, curMemories, memSig);
       }
 
+      // Smooth phone gyroscope / gentle pointer parallax (subtle depth shift without affecting leaf hitboxes)
+      tiltCurrentRef.current = prefersReduced
+        ? { x: 0, y: 0 }
+        : lerpTilt(tiltCurrentRef.current, tiltTargetRef.current, 0.06);
+      const tilt = tiltCurrentRef.current;
+
       ctx.clearRect(0, 0, width, height);
+
+      // Silky upper-sky aurora / ember drift (quiet twilight whisper normally, vivid on special dates!)
+      const aurora = getAuroraPaletteForEffect(curSpecialEffect);
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const ribbonCount = curSpecialEffect === 'none' ? 2 : 3;
+      for (let rb = 0; rb < ribbonCount; rb += 1) {
+        const yBase = height * (0.14 + rb * 0.095) + tilt.y * -6;
+        const amp = height * (0.045 + rb * 0.015);
+        const speed = 0.22 + rb * 0.08;
+        const xShift = tilt.x * (14 + rb * 4);
+        const grad = ctx.createLinearGradient(0, yBase - amp * 2.2, 0, yBase + amp * 2.6);
+        grad.addColorStop(0, 'rgba(0,0,0,0)');
+        grad.addColorStop(0.45, aurora.colors[rb % aurora.colors.length]);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.globalAlpha = 0.85 * aurora.intensity * (0.82 + 0.18 * Math.sin(elapsed * 0.45 + rb * 1.7));
+        ctx.beginPath();
+        ctx.moveTo(-24 + xShift, yBase - amp);
+        const auroraStep = Math.max(24, width / 28);
+        for (let sx = -24; sx <= width + 48; sx += auroraStep) {
+          const wave = Math.sin(sx * 0.0042 + elapsed * speed + rb * 2.1) * amp;
+          ctx.lineTo(sx + xShift, yBase + wave);
+        }
+        for (let sx = width + 48; sx >= -24; sx -= auroraStep) {
+          const wave = Math.sin(sx * 0.0038 + elapsed * speed * 0.8 + rb * 2.1 + 1.1) * amp * 0.65;
+          ctx.lineTo(sx + xShift, yBase + amp * 1.75 + wave);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
       ctx.drawImage(staticCanvas, 0, 0, width, height);
 
-      // Round astronomical deep-sky twinkling stars
+      // Gentle breathing "heartbeat" champagne-gold core glow behind the canopy heart
+      const hb = prefersReduced ? 0.35 : computeHeartbeatGlow(elapsed);
+      if (maxLeaves > 0 && hb > 0.01) {
+        const heartX = offsetX + geom.canopyCenter.x * size;
+        const heartY = offsetY + geom.canopyCenter.y * size + size * 0.01;
+        const heartR = size * (0.20 + hb * 0.09);
+        const hbSprite = getSprite(cfg.leafHeart);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.10 + hb * 0.16;
+        ctx.drawImage(hbSprite, heartX - heartR, heartY - heartR, heartR * 2, heartR * 2);
+        ctx.restore();
+      }
+
+      // Round astronomical deep-sky twinkling stars (with subtle tilt-to-drift parallax)
+      const starDx = tilt.x * -7;
+      const starDy = tilt.y * -5;
       for (let i = 0; i < bgStars.length; i += 1) {
         const s = bgStars[i];
         const tw = 0.28 + 0.72 * Math.pow(0.5 + 0.5 * Math.sin(elapsed * s.speed + s.phase), 1.8);
-        const sx = s.x * width;
-        const sy = s.y * height;
+        const sx = s.x * width + starDx;
+        const sy = s.y * height + starDy;
         ctx.globalAlpha = tw * 0.88;
         ctx.fillStyle = s.color;
         ctx.beginPath();
@@ -1290,6 +1742,8 @@ export function TwinklingTreeCanvas({
 
       // Interactive secret Heart & D constellations — brighten delicately when hovered
       const activeEgg = hoveredEggRef.current;
+      const cstDx = tilt.x * -10;
+      const cstDy = tilt.y * -7;
       for (const cst of constellations) {
         const isHot = activeEgg === cst.id;
         const pulse = isHot ? 0.92 : 0.32 + 0.16 * Math.sin(elapsed * 1.6 + (cst.id === 'heart' ? 0 : 2.1));
@@ -1298,16 +1752,16 @@ export function TwinklingTreeCanvas({
         ctx.lineWidth = isHot ? 1.5 : 0.9;
         ctx.beginPath();
         cst.pts.forEach(([px, py], idx) => {
-          if (idx === 0) ctx.moveTo(px * width, py * height);
-          else ctx.lineTo(px * width, py * height);
+          if (idx === 0) ctx.moveTo(px * width + cstDx, py * height + cstDy);
+          else ctx.lineTo(px * width + cstDx, py * height + cstDy);
         });
         ctx.stroke();
 
         // Draw crisp glowing vertex stars (skip duplicated closing vertex)
         for (let i = 0; i < cst.pts.length - 1; i += 1) {
           const [px, py] = cst.pts[i];
-          const sx = px * width;
-          const sy = py * height;
+          const sx = px * width + cstDx;
+          const sy = py * height + cstDy;
           const r = isHot ? 2.6 : 1.7;
           ctx.globalAlpha = pulse;
           ctx.fillStyle = isHot ? '#fffdf5' : cfg.sparkColors[cst.id === 'heart' ? 2 : 0];
@@ -1320,17 +1774,51 @@ export function TwinklingTreeCanvas({
         }
       }
 
-      // Shimmering animated water ripple highlights
-      ctx.fillStyle = 'rgba(255, 242, 218, 0.06)';
+      // Shimmering animated rose-gold & champagne water ripple highlights
       for (let wRow = 0; wRow < 12; wRow += 1) {
         const ry = horizonY + 10 + wRow * ((height - horizonY) / 12);
         if (ry > height) break;
         const shift = Math.sin(elapsed * 0.78 + wRow * 1.15) * 24;
         const rw = 64 + ((wRow * 43) % 140);
         const rx = offsetX + size * 0.5 + shift - rw / 2;
-        ctx.globalAlpha = 0.45 + 0.55 * Math.sin(elapsed * 1.25 + wRow);
-        ctx.fillRect(rx, ry, rw, 1.2);
+        ctx.fillStyle = wRow % 3 === 0 ? cfg.waterRippleBlush : cfg.waterRippleCore;
+        ctx.globalAlpha = (0.42 + 0.52 * Math.sin(elapsed * 1.25 + wRow)) * Math.max(0.28, 1 - wRow * 0.055);
+        ctx.beginPath();
+        ctx.ellipse(rx + rw / 2, ry, rw * 0.5, 0.9, 0, 0, Math.PI * 2);
+        ctx.fill();
       }
+
+      // Delicate moonlight shimmer ribbon stretching across the dark OLED lake directly below the crescent moon
+      const liveMoonX = (width > 900 ? width * 0.74 : width * 0.80) + tilt.x * -6;
+      const moonPathH = Math.max(20, height - horizonY);
+      const ribbonGrad = ctx.createRadialGradient(
+        liveMoonX,
+        horizonY + moonPathH * 0.30,
+        4,
+        liveMoonX,
+        horizonY + moonPathH * 0.42,
+        Math.max(48, moonPathH * 0.52)
+      );
+      ribbonGrad.addColorStop(0, 'rgba(255, 246, 218, 0.16)');
+      ribbonGrad.addColorStop(0.55, 'rgba(255, 224, 178, 0.05)');
+      ribbonGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = ribbonGrad;
+      ctx.fillRect(liveMoonX - 110, horizonY, 220, moonPathH);
+      for (let mr = 0; mr < 16; mr += 1) {
+        const t = mr / 15;
+        const my = horizonY + 8 + t * moonPathH * 0.90;
+        if (my > height - 2) break;
+        const shimmerW = (18 + t * 56) * (0.72 + 0.28 * Math.sin(elapsed * 1.5 + mr * 1.3));
+        const swayX = Math.sin(elapsed * 0.92 + mr * 0.85) * (5 + t * 14);
+        ctx.fillStyle = mr % 4 === 0 ? '#fffaf0' : '#ffe6b8';
+        ctx.globalAlpha = (0.14 + 0.16 * Math.pow(0.5 + 0.5 * Math.sin(elapsed * 1.9 + mr * 2.1), 2)) * (1 - t * 0.62);
+        ctx.beginPath();
+        ctx.ellipse(liveMoonX + swayX, my, shimmerW * 0.5, 0.95, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
 
       // Live delicate twinkling starburst glints across the canopy
       const hovered = hoveredLeafRef.current;
@@ -1470,8 +1958,8 @@ export function TwinklingTreeCanvas({
         }
         const env = Math.sin((f.life / f.maxLife) * Math.PI);
         const flicker = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(elapsed * f.speed + f.phase));
-        const fx = f.x * width;
-        const fy = f.y * height;
+        const fx = f.x * width + tilt.x * 13;
+        const fy = f.y * height + tilt.y * 9;
         const sp = getSprite(cfg.sparkColors[f.colorIdx]);
         const r = f.r * (4.0 + flicker * 2.2);
         ctx.globalAlpha = Math.max(0, env * flicker * 0.68);
@@ -1779,6 +2267,53 @@ export function TwinklingTreeCanvas({
         ctx.restore();
       }
 
+      // Interactive curved shooting stars triggered by double-tapping the open sky
+      for (let ai = activeShootingArcsRef.current.length - 1; ai >= 0; ai -= 1) {
+        const item = activeShootingArcsRef.current[ai];
+        item.life += dt;
+        const prog = item.life / item.arc.durationSec;
+        if (prog >= 1) {
+          activeShootingArcsRef.current.splice(ai, 1);
+          continue;
+        }
+        const head = sampleShootingStarPoint(item.arc, prog);
+        const fade = prog < 0.14 ? prog / 0.14 : Math.max(0, 1 - (prog - 0.14) / 0.86);
+        const tailStart = Math.max(0, prog - 0.24);
+        const steps = 10;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.lineCap = 'round';
+        for (let seg = 0; seg < steps; seg += 1) {
+          const t0 = tailStart + ((prog - tailStart) * seg) / steps;
+          const t1 = tailStart + ((prog - tailStart) * (seg + 1)) / steps;
+          const p0 = sampleShootingStarPoint(item.arc, t0);
+          const p1 = sampleShootingStarPoint(item.arc, t1);
+          const ratio = (seg + 1) / steps;
+          ctx.strokeStyle = seg > steps - 3 ? '#fffaf0' : item.arc.color;
+          ctx.globalAlpha = fade * ratio * ratio * 0.88;
+          ctx.lineWidth = 0.8 + ratio * 2.4;
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.stroke();
+        }
+        drawStarGlint(ctx, head.x, head.y, 12, fade * 0.96, '#fffaf0');
+        ctx.restore();
+        if (Math.random() > 0.32) {
+          trailRef.current.push({
+            x: head.x + (Math.random() - 0.5) * 4,
+            y: head.y + (Math.random() - 0.5) * 4,
+            vx: (Math.random() - 0.5) * 0.35,
+            vy: 0.15 + Math.random() * 0.35,
+            size: 1.8 + Math.random() * 2.8,
+            life: 0,
+            maxLife: 0.45 + Math.random() * 0.35,
+            color: Math.random() > 0.4 ? '#ffe8bc' : '#f8cddc',
+            diamond: true,
+          });
+        }
+      }
+
       // Ripples
       for (let i = ripplesRef.current.length - 1; i >= 0; i -= 1) {
         const rp = ripplesRef.current[i];
@@ -1809,11 +2344,25 @@ export function TwinklingTreeCanvas({
       rafId = window.requestAnimationFrame(renderFrame);
     };
 
-    (canvas as HTMLCanvasElement & { __spawnBurst?: typeof spawnBurstAt }).__spawnBurst = spawnBurstAt;
+    const handleOrientation = (ev: DeviceOrientationEvent) => {
+      if (prefersReduced) return;
+      tiltTargetRef.current = normalizeDeviceTilt(ev.gamma, ev.beta);
+    };
+    window.addEventListener('deviceorientation', handleOrientation, { passive: true });
+
+    const handleTarget = canvas as HTMLCanvasElement & {
+      __spawnBurst?: typeof spawnBurstAt;
+      __spawnWaterRipple?: typeof spawnWaterRippleAt;
+      __spawnShootingArc?: typeof spawnShootingArcAt;
+    };
+    handleTarget.__spawnBurst = spawnBurstAt;
+    handleTarget.__spawnWaterRipple = spawnWaterRippleAt;
+    handleTarget.__spawnShootingArc = spawnShootingArcAt;
     rafId = window.requestAnimationFrame(renderFrame);
 
     return () => {
       window.cancelAnimationFrame(rafId);
+      window.removeEventListener('deviceorientation', handleOrientation);
       ro.disconnect();
     };
   }, []);
@@ -1865,7 +2414,25 @@ export function TwinklingTreeCanvas({
     const coords = toStageCoords(e.clientX, e.clientY);
     if (!coords) return;
 
-    if (Math.random() > 0.35) {
+    // Gentle desktop pointer parallax (yields automatically to phone gyroscope on touch devices)
+    if (e.pointerType === 'mouse' && stageRef.current.width > 0 && stageRef.current.height > 0) {
+      tiltTargetRef.current = {
+        x: Math.max(-1, Math.min(1, (coords.sx / stageRef.current.width - 0.5) * 1.4)),
+        y: Math.max(-1, Math.min(1, (coords.sy / stageRef.current.height - 0.5) * 1.4)),
+      };
+    }
+
+    const horizonY = stageRef.current.offsetY + geometry.trunkBase.y * stageRef.current.size;
+    if (coords.sy >= horizonY + 2) {
+      const nowMs = performance.now();
+      if (nowMs - lastWaterRippleTsRef.current > 110) {
+        lastWaterRippleTsRef.current = nowMs;
+        const canvas = canvasRef.current as
+          | (HTMLCanvasElement & { __spawnWaterRipple?: (x: number, y: number, strong?: boolean) => void })
+          | null;
+        canvas?.__spawnWaterRipple?.(coords.sx, coords.sy, false);
+      }
+    } else if (Math.random() > 0.35) {
       const cfg = THEME_CONFIG[theme];
       trailRef.current.push({
         x: coords.sx + (Math.random() - 0.5) * 8,
@@ -1907,9 +2474,16 @@ export function TwinklingTreeCanvas({
   const handleClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const coords = toStageCoords(e.clientX, e.clientY);
     if (!coords) return;
-    const canvas = canvasRef.current as (HTMLCanvasElement & { __spawnBurst?: (x: number, y: number, c?: number) => void }) | null;
+    const canvas = canvasRef.current as
+      | (HTMLCanvasElement & {
+          __spawnBurst?: (x: number, y: number, c?: number) => void;
+          __spawnWaterRipple?: (x: number, y: number, strong?: boolean) => void;
+          __spawnShootingArc?: (x: number, y: number) => void;
+        })
+      | null;
 
-    const { width, height, size } = stageRef.current;
+    const { width, height, size, offsetY } = stageRef.current;
+    const horizonY = offsetY + geometry.trunkBase.y * size;
     const moonX = width > 900 ? width * 0.74 : width * 0.80;
     const moonY = width > 900 ? height * 0.19 : height * 0.15;
     const moonHitR = Math.max(36, Math.min(54, size * 0.062));
@@ -1931,9 +2505,18 @@ export function TwinklingTreeCanvas({
     if (hit) {
       canvas?.__spawnBurst?.(coords.sx, coords.sy, 22);
       onSelectLeaf(hit.dayNumber);
+    } else if (coords.sy >= horizonY + 2) {
+      canvas?.__spawnWaterRipple?.(coords.sx, coords.sy, true);
     } else {
-      canvas?.__spawnBurst?.(coords.sx, coords.sy, 28);
-      onSkySparkle?.();
+      const nowMs = performance.now();
+      if (nowMs - lastSkyTapTsRef.current < 360) {
+        lastSkyTapTsRef.current = 0;
+        canvas?.__spawnShootingArc?.(coords.sx, coords.sy);
+      } else {
+        lastSkyTapTsRef.current = nowMs;
+        canvas?.__spawnBurst?.(coords.sx, coords.sy, 28);
+        onSkySparkle?.();
+      }
     }
   };
 

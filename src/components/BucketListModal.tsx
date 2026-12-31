@@ -55,7 +55,7 @@ export function BucketListModal({
         aria-modal="true"
         aria-label="Message in a bottle bucket list"
         onClick={(e) => e.stopPropagation()}
-        className="glass-surface animate-slide-up relative flex max-h-[86vh] w-full max-w-[490px] flex-col overflow-hidden rounded-t-3xl p-5 sm:rounded-2xl sm:p-7"
+        className="glass-surface animate-slide-up relative flex max-h-[88dvh] w-full max-w-[490px] flex-col overflow-hidden rounded-t-3xl px-5 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] pt-5 sm:rounded-2xl sm:p-7"
       >
         {/* Warm candlelight top halo */}
         <div
@@ -126,7 +126,7 @@ export function BucketListModal({
         </form>
 
         {/* Scrollable bucket list */}
-        <div className="starlight-scrollbar relative mt-4 min-h-[120px] flex-1 space-y-2 overflow-y-auto pr-1">
+        <div className="starlight-scrollbar relative mt-4 min-h-[120px] flex-1 space-y-2 overflow-y-auto overscroll-contain pr-1">
           {sortedItems.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#f2d091]/20 px-5 py-10 text-center">
               <p className="font-display text-[22px] text-[#ffefd2]">Empty Bottle, Wide Sky</p>

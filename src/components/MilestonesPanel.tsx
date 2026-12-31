@@ -55,13 +55,13 @@ export function MilestonesPanel({
     <aside
       role="dialog"
       aria-label={mode === 'milestones' ? 'Relationship milestones' : 'Memories'}
-      className={`glass-surface starlight-scrollbar animate-slide-up fixed inset-x-3 bottom-3 z-30 flex flex-col rounded-2xl p-5 sm:inset-x-auto sm:left-6 sm:top-[76px] sm:w-[392px] sm:p-6 ${
+      className={`glass-surface animate-slide-up fixed inset-x-3 bottom-3 z-30 flex flex-col overflow-hidden rounded-2xl px-5 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] pt-5 sm:inset-x-auto sm:left-6 sm:top-[76px] sm:w-[392px] sm:p-6 ${
         mode === 'memories' && memoriesTab === 'photos'
-          ? 'max-h-[85vh] sm:bottom-auto sm:max-h-[calc(100vh-168px)]'
-          : 'max-h-[76vh] sm:bottom-6 sm:max-h-[calc(100vh-100px)]'
+          ? 'max-h-[86dvh] sm:bottom-auto sm:max-h-[calc(100dvh-100px)]'
+          : 'max-h-[82dvh] sm:bottom-6 sm:max-h-[calc(100dvh-100px)]'
       }`}
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex shrink-0 items-start justify-between gap-3">
         <div>
           <h2 className="font-display text-[32px] font-medium leading-none text-[#fff8ee]">
             {mode === 'milestones' ? 'Milestones' : 'Memories'}
@@ -89,7 +89,7 @@ export function MilestonesPanel({
         <div
           role="tablist"
           aria-label="Memories view"
-          className="mt-3.5 grid grid-cols-2 gap-1 rounded-xl border border-[#fff0d4]/12 bg-[#070914]/65 p-1"
+          className="mt-3.5 grid shrink-0 grid-cols-2 gap-1 rounded-xl border border-[#fff0d4]/12 bg-[#070914]/65 p-1"
         >
           <button
             type="button"
@@ -122,7 +122,7 @@ export function MilestonesPanel({
 
       {/* Search box (only for lists: Milestones or Notes) */}
       {(mode === 'milestones' || memoriesTab === 'notes') && (
-        <div className="relative mt-4">
+        <div className="relative mt-4 shrink-0">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#b8aa96]" />
           <label htmlFor="panel-search-input" className="sr-only">
             Search days or notes
@@ -139,11 +139,11 @@ export function MilestonesPanel({
       )}
 
       {mode === 'memories' && memoriesTab === 'photos' ? (
-        <div className="starlight-scrollbar mt-3.5 flex-1 overflow-y-auto pr-0.5">
+        <div className="starlight-scrollbar mt-3.5 min-h-0 flex-1 overflow-y-auto overscroll-contain pr-0.5">
           <MemoriesSlideshow photos={KEEPSAKE_PHOTOS} />
         </div>
       ) : (
-      <div className="starlight-scrollbar mt-4 flex-1 divide-y divide-[#fff0d4]/10 overflow-y-auto pr-1">
+      <div className="starlight-scrollbar mt-4 min-h-0 flex-1 divide-y divide-[#fff0d4]/10 overflow-y-auto overscroll-contain pr-1">
         {mode === 'milestones' ? (
           filteredMilestones.length > 0 ? (
             filteredMilestones.map((m) => {

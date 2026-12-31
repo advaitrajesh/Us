@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { getSwipeDirection, wrapSlideIndex } from '../utils/memoryPhotoMap';
 import type { KeepsakePhoto } from '../utils/memoryPhotos';
@@ -65,7 +66,7 @@ export function PhotoLightbox({
     }
   };
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -74,7 +75,7 @@ export function PhotoLightbox({
         e.stopPropagation();
         onClose();
       }}
-      className="animate-fade-in fixed inset-0 z-[70] flex flex-col items-center justify-center bg-[#04050c]/92 p-4 backdrop-blur-md sm:p-8"
+      className="animate-fade-in fixed inset-0 z-[70] flex flex-col items-center justify-center bg-[#04050c]/92 p-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))] pt-[max(1rem,env(safe-area-inset-top,0px))] backdrop-blur-md sm:p-8"
     >
       <button
         type="button"
@@ -83,7 +84,7 @@ export function PhotoLightbox({
           onClose();
         }}
         aria-label="Close photo view"
-        className="absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-[#fff0d4]/20 bg-[#0b0e1d]/75 text-[#f2e8da] transition-colors hover:border-[#f2d091]/55 hover:text-[#fff8ee]"
+        className="absolute right-4 top-[max(1rem,env(safe-area-inset-top,0px))] z-10 flex h-10 w-10 items-center justify-center rounded-full border border-[#fff0d4]/20 bg-[#0b0e1d]/75 text-[#f2e8da] transition-colors hover:border-[#f2d091]/55 hover:text-[#fff8ee]"
       >
         <X className="h-4 w-4" />
       </button>
@@ -92,46 +93,73 @@ export function PhotoLightbox({
         onClick={(e) => e.stopPropagation()}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
-        className="relative flex max-h-[84vh] w-full max-w-[780px] flex-col items-center"
+        className="relative flex max-h-[88dvh] w-full max-w-[880px] flex-col items-center"
       >
-        <div className="relative overflow-hidden rounded-2xl border border-[#f2d091]/25 bg-[#070914] shadow-[0_24px_70px_rgba(0,0,0,0.75)]">
-          <img
-            src={photo.src}
-            alt={photo.alt}
-            className="block max-h-[72vh] w-auto max-w-full object-contain select-none"
-          />
+        <div className="relative flex w-full items-center justify-center gap-4">
+          {canNavigate && (
+            <button
+              type="button"
+              onClick={() => onChangeIndex(wrapSlideIndex(currentIndex, -1, photos.length))}
+              aria-label="Previous photo"
+              className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#fff0d4]/22 bg-[#0b0e1d]/80 text-[#fff8ee] backdrop-blur-sm transition-colors hover:border-[#f2d091]/60 hover:bg-[#0b0e1d] sm:flex"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+          )}
+
+          <div className="overflow-hidden rounded-2xl border border-[#f2d091]/25 bg-[#070914] shadow-[0_24px_70px_rgba(0,0,0,0.75)]">
+            <img
+              src={photo.src}
+              alt={photo.alt}
+              className="block h-auto max-h-[68dvh] w-auto max-w-full object-contain select-none sm:max-h-[74dvh]"
+            />
+          </div>
 
           {canNavigate && (
-            <>
-              <button
-                type="button"
-                onClick={() => onChangeIndex(wrapSlideIndex(currentIndex, -1, photos.length))}
-                aria-label="Previous photo"
-                className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#fff0d4]/22 bg-[#070914]/70 text-[#fff8ee] backdrop-blur-sm transition-colors hover:border-[#f2d091]/60 hover:bg-[#070914]/90"
-              >
-                <ChevronLeft className="h-5 w-5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => onChangeIndex(wrapSlideIndex(currentIndex, 1, photos.length))}
-                aria-label="Next photo"
-                className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#fff0d4]/22 bg-[#070914]/70 text-[#fff8ee] backdrop-blur-sm transition-colors hover:border-[#f2d091]/60 hover:bg-[#070914]/90"
-              >
-                <ChevronRight className="h-5 w-5" />
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={() => onChangeIndex(wrapSlideIndex(currentIndex, 1, photos.length))}
+              aria-label="Next photo"
+              className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#fff0d4]/22 bg-[#0b0e1d]/80 text-[#fff8ee] backdrop-blur-sm transition-colors hover:border-[#f2d091]/60 hover:bg-[#0b0e1d] sm:flex"
+            >
+              <ChevronRight className="h-5 w-5" />
+            </button>
           )}
         </div>
 
         <div className="mt-4 flex flex-col items-center text-center">
-          <p className="font-display text-[22px] italic text-[#ffebc2]">{photo.caption}</p>
+          <p className="font-display text-[22px] italic leading-snug text-[#ffebc2]">{photo.caption}</p>
           {canNavigate && (
-            <p className="mt-0.5 text-[11px] tracking-[0.06em] text-[#cbbda9]/80 tabular-nums">
-              {currentIndex + 1} / {photos.length}
-            </p>
+            <>
+              <div className="mt-3 flex items-center gap-4 sm:hidden">
+                <button
+                  type="button"
+                  onClick={() => onChangeIndex(wrapSlideIndex(currentIndex, -1, photos.length))}
+                  aria-label="Previous photo"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-[#fff0d4]/22 bg-[#0b0e1d]/85 text-[#fff8ee] transition-colors hover:border-[#f2d091]/60"
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </button>
+                <span className="min-w-[52px] text-[12px] tracking-[0.06em] text-[#cbbda9]/90 tabular-nums">
+                  {currentIndex + 1} / {photos.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onChangeIndex(wrapSlideIndex(currentIndex, 1, photos.length))}
+                  aria-label="Next photo"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-[#fff0d4]/22 bg-[#0b0e1d]/85 text-[#fff8ee] transition-colors hover:border-[#f2d091]/60"
+                >
+                  <ChevronRight className="h-5 w-5" />
+                </button>
+              </div>
+              <p className="mt-0.5 hidden text-[11px] tracking-[0.06em] text-[#cbbda9]/80 tabular-nums sm:block">
+                {currentIndex + 1} / {photos.length}
+              </p>
+            </>
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

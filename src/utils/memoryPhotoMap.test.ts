@@ -8,9 +8,11 @@ import {
   wrapSlideIndex,
 } from './memoryPhotoMap';
 
-test('keepsake photo list contains 8 distinct curated photos', () => {
+test('keepsake photo list contains 14 distinct curated photos with goofy first', () => {
   const ids = new Set(KEEPSAKE_PHOTO_LIST.map((p) => p.id));
-  assert.equal(ids.size, 8);
+  assert.equal(ids.size, 14);
+  assert.equal(KEEPSAKE_PHOTO_LIST[0].id, 'goofy');
+  assert.equal(shouldUseSegmentedProgress(KEEPSAKE_PHOTO_LIST.length), false);
   for (const item of KEEPSAKE_PHOTO_LIST) {
     assert.ok(item.caption.trim().length > 0);
     assert.ok(item.alt.trim().length > 0);

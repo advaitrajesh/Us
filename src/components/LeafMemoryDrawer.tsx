@@ -110,17 +110,17 @@ export function LeafMemoryDrawer({
     <aside
       role="dialog"
       aria-label={`Day ${dayNumber} leaf memory`}
-      className="glass-surface starlight-scrollbar animate-slide-up fixed inset-x-3 bottom-3 z-40 max-h-[78vh] overflow-y-auto rounded-2xl p-5 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:top-[76px] sm:max-h-[calc(100vh-100px)] sm:w-[392px] sm:p-6"
+      className="glass-surface animate-slide-up fixed inset-x-3 bottom-3 z-40 flex max-h-[82dvh] flex-col overflow-hidden rounded-2xl sm:inset-x-auto sm:bottom-6 sm:right-6 sm:top-[76px] sm:max-h-[calc(100dvh-100px)] sm:w-[392px]"
     >
-      {/* Header row with day navigation */}
-      <div className="flex items-start justify-between gap-3">
-        <div>
+      {/* Pinned header row so close button stays reachable while scrolling */}
+      <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#fff0d4]/10 px-5 pb-3.5 pt-5 sm:px-6 sm:pt-6">
+        <div className="min-w-0">
           <p className="text-[12px] tracking-[0.03em] text-[#f2d091] tabular-nums">
             Day {dayNumber.toLocaleString()} of {totalDays.toLocaleString()}
             <span aria-hidden="true"> · </span>
             {getRelativeDistanceLabel(dayNumber, totalDays)}
           </p>
-          <h2 className="font-display mt-1 text-[32px] font-medium leading-[1.08] text-[#fff8ee]">
+          <h2 className="font-display mt-1 text-[30px] font-medium leading-[1.08] text-[#fff8ee] sm:text-[32px]">
             {formatLongDate(dateKey)}
           </h2>
           <p className="mt-1 text-[12px] text-[#cbbda9]">
@@ -139,8 +139,10 @@ export function LeafMemoryDrawer({
         </button>
       </div>
 
+      {/* Scrollable body with safe-area bottom inset */}
+      <div className="starlight-scrollbar flex-1 overflow-y-auto overscroll-contain px-5 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] pt-3 sm:px-6 sm:pb-6">
       {/* Prev / Next / Jump day controls */}
-      <div className="mt-4 flex items-center justify-between gap-2 border-y border-[#fff0d4]/10 py-3">
+      <div className="flex items-center justify-between gap-2 border-b border-[#fff0d4]/10 pb-3">
         <button
           type="button"
           disabled={dayNumber <= 1}
@@ -196,26 +198,25 @@ export function LeafMemoryDrawer({
         </div>
       )}
 
-      {/* Tucked milestone photo (only on special leaves) */}
+      {/* Tucked milestone photo at true natural proportions with caption cleanly below */}
       {milestonePhoto && (
-        <button
-          type="button"
-          onClick={() => setLightboxIndex(getPhotoIndexById(milestonePhoto.id))}
-          aria-label={`View photo: ${milestonePhoto.caption}`}
-          className="group relative mt-3.5 block w-full overflow-hidden rounded-xl border border-[#f2d091]/20 bg-[#070914] text-left transition-colors hover:border-[#f2d091]/48 focus:outline-none focus:ring-2 focus:ring-[#f2d091]/45"
-        >
-          <img
-            src={milestonePhoto.src}
-            alt={milestonePhoto.alt}
-            className="aspect-[16/10] w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
-            style={{ objectPosition: milestonePhoto.objectPosition }}
-          />
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#050711]/75 via-[#050711]/18 to-transparent px-3.5 pb-2 pt-7">
-            <p className="font-display text-[16px] italic text-[#ffefd0]/95">
-              {milestonePhoto.caption}
-            </p>
-          </div>
-        </button>
+        <figure className="mt-3.5 flex w-full flex-col items-center">
+          <button
+            type="button"
+            onClick={() => setLightboxIndex(getPhotoIndexById(milestonePhoto.id))}
+            aria-label={`View photo: ${milestonePhoto.caption}`}
+            className="group block w-fit max-w-full overflow-hidden rounded-xl border border-[#f2d091]/20 bg-[#070914] transition-colors hover:border-[#f2d091]/48 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f2d091]/45"
+          >
+            <img
+              src={milestonePhoto.src}
+              alt={milestonePhoto.alt}
+              className="mx-auto block h-auto max-h-[280px] w-auto max-w-full object-contain transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+            />
+          </button>
+          <figcaption className="font-display mt-2 text-center text-[16px] italic leading-snug text-[#ffefd0]/92">
+            {milestonePhoto.caption}
+          </figcaption>
+        </figure>
       )}
 
       {/* Memory editor form */}
@@ -320,6 +321,7 @@ export function LeafMemoryDrawer({
           )}
         </div>
       </form>
+      </div>
 
       {lightboxIndex !== null && (
         <PhotoLightbox

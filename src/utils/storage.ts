@@ -63,8 +63,10 @@ export const DEFAULT_BUCKET_LIST: BucketListItem[] = BUCKET_TITLES.map((title, i
   createdAt: `2026-12-29T00:00:${String(Math.max(0, 59 - idx)).padStart(2, '0')}.000Z`,
 }));
 
-export const DEFAULT_MOON_NOTE =
+const LEGACY_DEFAULT_MOON_NOTE =
   "If you're reading this at 2 AM looking up at the moon, know I'm probably looking up at it too — quietly thinking about how lucky I am that you're mine.";
+
+export const DEFAULT_MOON_NOTE = "I'm so full!";
 
 const LEGACY_DEFAULT_LETTER_BODY =
   'Happy New Year, my love. I wanted to give you something that quietly grows with us long after the midnight fireworks fade.\n\nEvery single leaf on this tree is a real day we have shared since June 15, 2024 — our first hundred days, your birthdays, our first kiss on March 27, 2025, and every quiet laugh in between. Look closely at the stars too — I hid a heart and a D in the sky just for you.\n\nWhenever you miss me or want to smile, tap any glowing light. Tomorrow there will be one more.';
@@ -89,71 +91,17 @@ export const DEFAULT_PROFILE: CoupleProfile = {
   theme: 'midnight-rose',
 };
 
-export const DEFAULT_SEED_MEMORIES: MemoryEntry[] = [
-  {
-    dayNumber: 1,
-    dateKey: '2024-06-15',
-    title: 'Where Our Tree Took Root',
-    note: 'The very first glowing leaf. June 15, 2024 — the day everything quietly became softer, warmer, and brighter.',
-    glow: 'gold',
-    pinned: true,
-    updatedAt: '2024-06-15T20:00:00.000Z',
-  },
-  {
-    dayNumber: 100,
-    dateKey: '2024-09-22',
-    title: 'Our First Hundred Days',
-    note: 'One hundred days of discovering each other’s favorite songs, stories, and laughs.',
-    glow: 'rose',
-    pinned: true,
-    updatedAt: '2024-09-22T20:00:00.000Z',
-  },
-  {
-    dayNumber: 233,
-    dateKey: '2025-02-02',
-    title: "Durga's Birthday 2025",
-    note: 'Celebrating the day Durga Deepak Nair came into this world. So lucky our paths crossed.',
-    glow: 'lavender',
-    pinned: true,
-    updatedAt: '2025-02-02T20:00:00.000Z',
-  },
-  {
-    dayNumber: 286,
-    dateKey: '2025-03-27',
-    title: 'Our First Kiss',
-    note: 'March 27, 2025 — forever one of the brightest rose-gold lanterns in this whole canopy.',
-    glow: 'rose',
-    pinned: true,
-    updatedAt: '2025-03-27T20:00:00.000Z',
-  },
-  {
-    dayNumber: 366,
-    dateKey: '2025-06-15',
-    title: 'One Full Year Together',
-    note: 'Every season came and went, and somehow we only grew closer with every single leaf.',
-    glow: 'gold',
-    pinned: true,
-    updatedAt: '2025-06-15T20:00:00.000Z',
-  },
-  {
-    dayNumber: 598,
-    dateKey: '2026-02-02',
-    title: "Durga's Birthday 2026",
-    note: 'Another year of you shining brighter than every single star on this screen.',
-    glow: 'lavender',
-    pinned: true,
-    updatedAt: '2026-02-02T20:00:00.000Z',
-  },
-  {
-    dayNumber: 731,
-    dateKey: '2026-06-15',
-    title: 'Two Years Under the Stars',
-    note: 'Two golden years, hundreds of memories, and an entire canopy still twinkling ahead of us.',
-    glow: 'pearl',
-    pinned: true,
-    updatedAt: '2026-06-15T20:00:00.000Z',
-  },
-];
+const LEGACY_SEED_MEMORY_NOTES: Record<number, string> = {
+  1: 'The very first glowing leaf. June 15, 2024 — the day everything quietly became softer, warmer, and brighter.',
+  100: 'One hundred days of discovering each other’s favorite songs, stories, and laughs.',
+  233: 'Celebrating the day Durga Deepak Nair came into this world. So lucky our paths crossed.',
+  286: 'March 27, 2025 — forever one of the brightest rose-gold lanterns in this whole canopy.',
+  366: 'Every season came and went, and somehow we only grew closer with every single leaf.',
+  598: 'Another year of you shining brighter than every single star on this screen.',
+  731: 'Two golden years, hundreds of memories, and an entire canopy still twinkling ahead of us.',
+};
+
+export const DEFAULT_SEED_MEMORIES: MemoryEntry[] = [];
 
 function canUseStorage(): boolean {
   try {
@@ -280,6 +228,10 @@ export function loadMemories(): Record<number, MemoryEntry> {
     for (const [k, v] of Object.entries(parsed)) {
       const dayNum = Number(k);
       if (!Number.isFinite(dayNum) || dayNum < 1 || !v || typeof v.note !== 'string') continue;
+      // Strip untouched starter placeholder notes while preserving anything Advait or Durga actually wrote
+      if (LEGACY_SEED_MEMORY_NOTES[dayNum] && v.note.trim() === LEGACY_SEED_MEMORY_NOTES[dayNum]) {
+        continue;
+      }
       cleaned[dayNum] = {
         dayNumber: dayNum,
         dateKey: typeof v.dateKey === 'string' ? v.dateKey : '',
@@ -290,7 +242,7 @@ export function loadMemories(): Record<number, MemoryEntry> {
         updatedAt: typeof v.updatedAt === 'string' ? v.updatedAt : new Date().toISOString(),
       };
     }
-    return Object.keys(cleaned).length > 0 ? cleaned : initialMap;
+    return cleaned;
   } catch {
     return initialMap;
   }
@@ -328,15 +280,9 @@ const DEFAULT_SEED_SPARKLES: SparkleNote[] = [
   },
 ];
 
-const DEFAULT_SEED_LANTERNS: WishLantern[] = [
-  {
-    id: 'seed-new-year-lantern',
-    authorName: 'Advait',
-    wish: 'More quiet nights, endless laughter, and every season ahead with you.',
-    glow: 'gold',
-    createdAt: '2026-12-26T00:00:00.000Z',
-  },
-];
+const LEGACY_SEED_LANTERN_ID = 'seed-new-year-lantern';
+
+const DEFAULT_SEED_LANTERNS: WishLantern[] = [];
 
 function cleanMemoryGlow(glow: unknown): MemoryGlow {
   return glow === 'rose' || glow === 'pearl' || glow === 'lavender' || glow === 'gold'
@@ -393,6 +339,9 @@ export function loadLanterns(): WishLantern[] {
     const cleaned: WishLantern[] = [];
     for (const item of parsed) {
       if (!item || typeof item.id !== 'string' || typeof item.wish !== 'string' || !item.wish.trim()) {
+        continue;
+      }
+      if (item.id === LEGACY_SEED_LANTERN_ID) {
         continue;
       }
       cleaned.push({
@@ -480,7 +429,10 @@ export function loadMoonNote(): string {
   if (!canUseStorage()) return DEFAULT_MOON_NOTE;
   try {
     const raw = window.localStorage.getItem(MOON_NOTE_KEY);
-    return raw && raw.trim() ? raw : DEFAULT_MOON_NOTE;
+    if (!raw || !raw.trim() || raw.trim() === LEGACY_DEFAULT_MOON_NOTE) {
+      return DEFAULT_MOON_NOTE;
+    }
+    return raw;
   } catch {
     return DEFAULT_MOON_NOTE;
   }
@@ -561,5 +513,6 @@ export function saveFireworksEnabled(enabled: boolean): void {
     // Ignore storage quota errors
   }
 }
+
 
 

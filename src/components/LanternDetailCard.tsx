@@ -56,7 +56,7 @@ export function LanternDetailCard({
         role="dialog"
         aria-label={`Wish lantern by ${lantern.authorName}`}
         onClick={(e) => e.stopPropagation()}
-        className="glass-surface animate-slide-up relative w-full max-w-[430px] overflow-hidden rounded-2xl p-6 text-center sm:p-8"
+        className="glass-surface starlight-scrollbar animate-slide-up relative max-h-[86dvh] w-full max-w-[430px] overflow-y-auto overscroll-contain rounded-2xl p-6 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] text-center sm:p-8"
       >
         {/* Soft lantern halo glow inside top of card */}
         <div

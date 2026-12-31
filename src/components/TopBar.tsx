@@ -18,7 +18,7 @@ export function TopBar({
   onToggleReplay,
 }: TopBarProps) {
   return (
-    <header className="fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-4 bg-gradient-to-b from-[#070914]/72 via-[#070914]/28 to-transparent px-5 py-4 sm:gap-8 sm:px-8">
+    <header className="fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-4 bg-gradient-to-b from-[#070914]/72 via-[#070914]/28 to-transparent px-5 pb-4 pt-[max(1rem,env(safe-area-inset-top,0px))] sm:gap-8 sm:px-8">
       {/* Zone 1: Single-element display wordmark */}
       <button
         type="button"

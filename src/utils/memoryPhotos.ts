@@ -24,6 +24,12 @@ const PHOTO_SRC_MAP: Record<KeepsakePhotoId, string> = {
   playful: couplePlayfulImg,
   beach: '/assets/aistudio/image_006fba46.png',
   brick: coupleBrickImg,
+  thumbs: '/assets/aistudio/image_9f1f5cd5.png',
+  scrunch: '/assets/aistudio/image_c379ac28.png',
+  goofy: '/assets/aistudio/image_1bb28946.png',
+  cheek: '/assets/aistudio/image_23edbbcf.png',
+  tongue: '/assets/aistudio/image_b73b9340.png',
+  pizza: '/assets/aistudio/image_9023421b.png',
 };
 
 export const KEEPSAKE_PHOTOS: KeepsakePhoto[] = KEEPSAKE_PHOTO_LIST.map((meta) => ({
@@ -31,7 +37,8 @@ export const KEEPSAKE_PHOTOS: KeepsakePhoto[] = KEEPSAKE_PHOTO_LIST.map((meta) =
   src: PHOTO_SRC_MAP[meta.id],
 }));
 
-export const HERO_KEEPSAKE_PHOTO: KeepsakePhoto = KEEPSAKE_PHOTOS[0];
+export const HERO_KEEPSAKE_PHOTO: KeepsakePhoto =
+  KEEPSAKE_PHOTOS.find((p) => p.id === 'scrunch') ?? KEEPSAKE_PHOTOS[0];
 
 export function getPhotoForMilestone(milestone?: MilestoneInfo | null): KeepsakePhoto | null {
   const id = getPhotoIdForMilestone(milestone);
