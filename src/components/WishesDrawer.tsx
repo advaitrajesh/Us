@@ -94,7 +94,7 @@ export function WishesDrawer({
     <aside
       role="dialog"
       aria-label="Wish lanterns and sparkles"
-      className="glass-surface animate-slide-up fixed inset-x-3 bottom-3 z-30 flex max-h-[82dvh] flex-col overflow-hidden rounded-2xl px-5 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] pt-5 sm:inset-x-auto sm:bottom-6 sm:left-6 sm:top-[76px] sm:max-h-[calc(100dvh-100px)] sm:w-[400px] sm:p-6"
+      className="glass-surface animate-slide-up fixed inset-x-3 bottom-3 z-30 flex max-h-[86dvh] flex-col overflow-hidden rounded-2xl px-5 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] pt-5 sm:inset-x-auto sm:bottom-6 sm:left-6 sm:top-[76px] sm:max-h-[calc(100dvh-100px)] sm:w-[400px] sm:p-6"
     >
       <div className="flex shrink-0 items-start justify-between gap-3">
         <div>
@@ -143,8 +143,10 @@ export function WishesDrawer({
         </button>
       </div>
 
+      {/* Scrollable body so short phones never squish the list to a tiny strip */}
+      <div className="starlight-scrollbar mt-3.5 min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1">
       {/* Shared sender name selector */}
-      <div className="mt-3.5 flex shrink-0 items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] tracking-[0.02em] text-[#b9ab98]">From</span>
         <div className="flex items-center gap-1.5">
           {nameChoices.map((n) => (
@@ -171,7 +173,7 @@ export function WishesDrawer({
       )}
 
       {tab === 'lanterns' ? (
-        <div className="mt-3.5 flex min-h-0 flex-1 flex-col">
+        <div className="mt-3.5 flex flex-col">
           <form onSubmit={handleLanternSubmit} className="space-y-3">
             <label htmlFor="lantern-wish-input" className="sr-only">
               Write a wish to release into the sky
@@ -217,7 +219,7 @@ export function WishesDrawer({
             </div>
           </form>
 
-          <div className="starlight-scrollbar mt-4 min-h-0 flex-1 divide-y divide-[#fff0d4]/10 overflow-y-auto overscroll-contain pr-1">
+          <div className="mt-4 divide-y divide-[#fff0d4]/10">
             {lanterns.length > 0 ? (
               lanterns.map((item) => (
                 <article key={item.id} className="group py-3">
@@ -264,7 +266,7 @@ export function WishesDrawer({
           </div>
         </div>
       ) : (
-        <div className="mt-3.5 flex min-h-0 flex-1 flex-col">
+        <div className="mt-3.5 flex flex-col">
           <div className="mb-2.5 flex flex-wrap gap-1.5">
             {QUICK_WHISPERS.map((msg) => (
               <button
@@ -323,7 +325,7 @@ export function WishesDrawer({
             </div>
           </form>
 
-          <div className="starlight-scrollbar mt-4 min-h-0 flex-1 divide-y divide-[#fff0d4]/10 overflow-y-auto overscroll-contain pr-1">
+          <div className="mt-4 divide-y divide-[#fff0d4]/10">
             {sparkles.length > 0 ? (
               sparkles.map((item) => (
                 <article key={item.id} className="group py-3">
@@ -368,6 +370,7 @@ export function WishesDrawer({
           </div>
         </div>
       )}
+      </div>
 
       <p className="mt-3 shrink-0 border-t border-[#fff0d4]/10 pt-2.5 text-center text-[11px] text-[#b9ab98]">
         {isCloudSynced

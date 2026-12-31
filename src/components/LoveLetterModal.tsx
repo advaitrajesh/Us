@@ -126,7 +126,7 @@ export function LoveLetterModal({
             <p className="mb-2.5 text-[11px] tracking-[0.05em] text-[#c7b9a6]">
               Tucked inside this letter
             </p>
-            <div className="starlight-scrollbar flex gap-2.5 overflow-x-auto pb-1.5">
+            <div className="scrollbar-hidden flex gap-2.5 overflow-x-auto pb-1.5">
               {KEEPSAKE_PHOTOS.map((photo, idx) => (
                 <button
                   key={photo.id}

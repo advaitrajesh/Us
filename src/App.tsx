@@ -1063,7 +1063,7 @@ export default function App() {
           </p>
 
           {/* Compact mobile-friendly interactive actions row */}
-          <div className="scrollbar-hidden pointer-events-auto mt-3 flex max-w-full flex-nowrap items-center justify-center gap-1.5 overflow-x-auto px-1 sm:mt-3.5 sm:flex-wrap sm:overflow-visible sm:gap-2">
+          <div className="scrollbar-hidden pointer-events-auto mt-3 flex w-fit max-w-full flex-nowrap items-center justify-start gap-1.5 overflow-x-auto px-1 sm:mt-3.5 sm:flex-wrap sm:justify-center sm:overflow-visible sm:gap-2">
             <button
               type="button"
               onClick={handleSprinkleSparkles}

@@ -286,7 +286,7 @@ export function SurpriseReveal({
         role="dialog"
         aria-modal="true"
         aria-label="Midnight sealed surprise"
-        className={`fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-[#000000] px-5 py-8 text-center transition-all duration-700 ease-out ${
+        className={`starlight-scrollbar fixed inset-0 z-50 flex flex-col items-center overflow-y-auto overscroll-contain bg-[#000000] px-5 pb-[max(2rem,env(safe-area-inset-bottom,0px))] pt-[max(2rem,env(safe-area-inset-top,0px))] text-center transition-all duration-700 ease-out ${
           opening ? 'pointer-events-none scale-[1.03] opacity-0' : 'opacity-100'
         }`}
       >
@@ -325,7 +325,7 @@ export function SurpriseReveal({
           className="pointer-events-none absolute inset-4 rounded-2xl border border-[#f2d091]/12 sm:inset-8 sm:rounded-3xl"
         />
 
-        <div className="relative z-10 flex w-full max-w-[460px] flex-col items-center">
+        <div className="relative z-10 my-auto flex w-full max-w-[460px] flex-col items-center">
           <div className="mb-6">
             {renderInteractiveSeal('Press and hold the gold wax seal to preview early', true)}
           </div>
@@ -395,7 +395,7 @@ export function SurpriseReveal({
       role="dialog"
       aria-modal="true"
       aria-label="New Year surprise reveal"
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-center px-6 text-center transition-all duration-700 ease-out ${
+      className={`starlight-scrollbar fixed inset-0 z-50 flex flex-col items-center overflow-y-auto overscroll-contain px-6 pb-[max(2rem,env(safe-area-inset-bottom,0px))] pt-[max(2rem,env(safe-area-inset-top,0px))] text-center transition-all duration-700 ease-out ${
         opening ? 'pointer-events-none scale-105 opacity-0' : 'opacity-100'
       }`}
       style={{
@@ -403,6 +403,7 @@ export function SurpriseReveal({
           'linear-gradient(180deg, rgba(0, 0, 0, 0.94) 0%, rgba(16, 12, 28, 0.72) 28%, rgba(24, 18, 38, 0.64) 52%, rgba(0, 0, 0, 0.96) 80%, rgba(0, 0, 0, 0.99) 100%)',
       }}
     >
+      <div className="my-auto flex w-full max-w-xl flex-col items-center">
       <div className="mb-6">
         {renderInteractiveSeal('Press and hold the gold wax seal to open your gift', false)}
       </div>
@@ -442,6 +443,7 @@ export function SurpriseReveal({
         <span aria-hidden="true"> · </span>
         With love, always
       </p>
+      </div>
     </div>
   );
 }
